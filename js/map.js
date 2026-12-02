@@ -334,7 +334,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const d = s.diff[view];
             const p = s.props;
             const show = d !== null && d !== undefined
-                && d <= priceDiffMax
+                && (priceDiffMax >= 20 || d <= priceDiffMax)   // slider at max = no upper limit
                 && activeChains.has(p.chainname)
                 && (!p.subchainname || activeSubchains.has(p.subchainname));
             if (show && !s.shown) toAdd.push(s.marker);
