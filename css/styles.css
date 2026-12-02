@@ -1647,3 +1647,32 @@ footer {
     .map-page .info-icon { width: 28px; height: 28px; line-height: 26px; font-size: 0.85rem; }
     .map-page header { gap: 6px; padding: 5px 8px; }
 }
+
+/* Store price table: above the phone filter bar (z-index 1100) and Leaflet
+   controls (1000). On phones show only name, price, average and difference;
+   search still matches manufacturer, brand and category. */
+.price-modal { z-index: 2000; }
+@media (max-width: 768px) {
+    .price-table { font-size: 0.8rem; }
+    .price-table th,
+    .price-table td { padding: 6px 6px; }
+    .price-table th:nth-child(2), .price-table td:nth-child(2),
+    .price-table th:nth-child(3), .price-table td:nth-child(3),
+    .price-table th:nth-child(4), .price-table td:nth-child(4) { display: none; }
+}
+/* Close button: was dark blue on the dark blue header (invisible) */
+.price-modal-header .close-modal {
+    position: static;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    line-height: 40px;
+    text-align: center;
+    font-size: 30px;
+    color: white;
+    border-radius: 50%;
+}
+.price-modal-header .close-modal:hover { background: rgba(255, 255, 255, 0.15); }
+@media (max-width: 768px) {
+    .price-modal-header .store-info { display: block; font-size: 0.8rem; }
+}
