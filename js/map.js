@@ -25,7 +25,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Page settings: pharm/index.html sets window.EFOLIKNOT_MAP to point at its
     // own data and at the shared images one folder up.
-    const CFG = Object.assign({ dataDir: 'data/', imgDir: 'img/', logos: {} }, window.EFOLIKNOT_MAP || {});
+    // colorBreaks: upper bounds (%) of dark green, light green, yellow, orange; above the last = red
+    const CFG = Object.assign({ dataDir: 'data/', imgDir: 'img/', logos: {}, colorBreaks: [-8, -3, 3, 8] },
+                              window.EFOLIKNOT_MAP || {});
 
     // ── Views ─────────────────────────────────────────────────────────────────
     const VIEWS = {
@@ -126,10 +128,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ── Price colour helpers ──────────────────────────────────────────────────
     function getPriceColor(d) {
-        if (d <= -8) return '#006400';
-        if (d <= -3) return '#32CD32';
-        if (d <= 3)  return '#FFFF00';
-        if (d <= 8)  return '#FF8C00';
+        const b = CFG.colorBreaks;
+        if (d <= b[0]) return '#006400';
+        if (d <= b[1]) return '#32CD32';
+        if (d <= b[2]) return '#FFFF00';
+        if (d <= b[3]) return '#FF8C00';
         return '#FF0000';
     }
     function getPriceClass(d) {

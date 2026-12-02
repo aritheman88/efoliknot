@@ -76,6 +76,7 @@
                     <span class="close-info">&times;</span>
                     <p>המפה משווה כל סניף פארם (סופר-פארם, גוד פארם ו-Be של שופרסל) לממוצע של סניפי הפארם בלבד, לא לסופרמרקטים. לכל מוצר נפוץ (כזה שנמכר ביותר מ-10 סניפי פארם) חושב הפער בין המחיר בסניף למחיר הממוצע בכל סניפי הפארם, והציון של הסניף הוא ממוצע הפערים.</p>
                     <p>לסופר-פארם יש הרבה יותר סניפים משתי הרשתות האחרות, ולכן הממוצע קרוב למחירי סופר-פארם.</p>
+                    <p>המחירים בתוך כל רשת כמעט אחידים, ולכן טווחי הצבעים במפה הזו צרים יותר מאשר במפת הסופרמרקטים (ראו במקרא). הבדל של אחוז אחד בין סניפים הוא הבדל קטן.</p>
                     <p>אפשר לעבור בין שתי תצוגות בכפתור שבראש המפה, בלי שהמפה תזוז:</p>
                     <p><b>מחירים רגילים</b> — מחיר המדף, ללא מבצעים.</p>
                     <p><b>מחיר אפקטיבי</b> — אם מוצר נמצא במבצע, נלקח בחשבון מחיר המבצע (הנמוך מבין השניים). גם הממוצע הכללי חושב לפי מחירים אפקטיביים.</p>
@@ -164,11 +165,11 @@
             </button>
         </div>
         <div id="legend-content" class="legend-content">
-            <div><span class="legend-color legend-red"></span> יקר ביותר</div>
-            <div><span class="legend-color legend-orange"></span> יקר</div>
-            <div><span class="legend-color legend-yellow"></span> ממוצע</div>
-            <div><span class="legend-color legend-light-green"></span> זול</div>
-            <div><span class="legend-color legend-dark-green"></span> זול ביותר</div>
+            <div><span class="legend-color legend-red"></span> יקר ביותר (מעל ‎+1.5%)</div>
+            <div><span class="legend-color legend-orange"></span> יקר (‎+0.5% עד ‎+1.5%)</div>
+            <div><span class="legend-color legend-yellow"></span> ממוצע (‎-1% עד ‎+0.5%)</div>
+            <div><span class="legend-color legend-light-green"></span> זול (‎-5% עד ‎-1%)</div>
+            <div><span class="legend-color legend-dark-green"></span> זול ביותר (מתחת ל-‎-5%)</div>
         </div>
     </div>
 
@@ -180,7 +181,9 @@
       // pharm data lives in pharm/data/; images are shared with the main map
       window.EFOLIKNOT_MAP = {
         dataDir: 'data/', imgDir: '../img/',
-        logos: { 'סופר פארם': 'superpharm.jpeg', 'גוד פארם': 'good_pharm.png', 'Be (שופרסל)': 'Be.jpeg' }
+        logos: { 'סופר פארם': 'superpharm.jpeg', 'גוד פארם': 'good_pharm.png', 'Be (שופרסל)': 'Be.jpeg' },
+        // drugstore prices are near-uniform within a chain, so narrower bands than the main map's ±3/±8
+        colorBreaks: [-5, -1, 0.5, 1.5]
       };
     </script>
     <!-- Leaflet JS -->
@@ -188,7 +191,7 @@
     <!-- MarkerCluster JS -->
     <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
     <!-- Custom JS -->
-    <script src="../js/map.js?v=2026-12-01c"></script>
+    <script src="../js/map.js?v=2026-12-01d"></script>
 
     <!-- Password Protection Script -->
     <script>
