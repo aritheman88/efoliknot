@@ -1498,3 +1498,152 @@ footer {
     box-shadow: 0 2px 8px rgba(0,0,0,.3);
     font-weight: bold;
 }
+
+/* ── Map-first layout on phones (index.html + pharm/, 2026-12-02) ──────────
+   Map-centred mobile apps give the map about 80% of the screen and keep the
+   controls to a top strip. Here: a ~52px header, a one-row filter bar of
+   ~50px, and a 20px footer, so the map gets 78% on a 568px iPhone SE and
+   about 85% on larger phones. The chain/subchain lists open as a panel over
+   the map, so opening them never resizes or refits the map.
+   dvh follows the real visible height when the browser toolbar shows/hides;
+   the vh line is the fallback for older browsers. */
+.mobile-filters-toggle { display: none; }
+
+@media (max-width: 768px) {
+    .map-page {
+        height: 100vh;
+        height: 100dvh;
+    }
+
+    /* Header: one compact strip */
+    .map-page header {
+        padding: 6px 10px;
+        min-height: 0;
+        gap: 8px;
+    }
+    .map-page .logo { height: 28px; }
+    .map-page .title-container {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-right: 0;
+        min-width: 0;
+    }
+    .map-page .title-container h1 {
+        flex: 1;
+        min-width: 0;
+        font-size: 0.9rem;
+        line-height: 1.2;
+    }
+    .map-page .beta-tag { font-size: 0.7rem; font-weight: normal; opacity: 0.8; }
+    .map-page .subtitle,
+    .map-page .view-badge { display: none; } /* the view switch sits on the map */
+    /* Fruit / pharm links shrink to emoji buttons */
+    .map-page .version-link {
+        margin-top: 0;
+        flex-shrink: 0;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border-radius: 50%;
+        font-size: 1rem;
+        line-height: 30px;
+        text-align: center;
+    }
+    .map-page .version-link .link-text { display: none; }
+
+    /* Filter bar: slider, reset and the chains button in one row */
+    .map-page .content { position: relative; }
+    .map-page .sidebar {
+        position: relative;
+        z-index: 1100; /* the panel must cover Leaflet's controls */
+        max-height: none;
+        overflow: visible;
+        padding: 6px 10px;
+        flex-shrink: 0;
+    }
+    .map-page .filter-container h2 { display: none; }
+    .map-page .price-control-row {
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+    }
+    .map-page .slider-labels { margin-top: 0; }
+    .map-page .reset-button-mobile { flex: 0 0 auto; }
+    .map-page .reset-button-mobile .btn,
+    .map-page .mobile-filters-toggle {
+        min-height: 36px;
+        padding: 6px 10px;
+        font-size: 0.8rem;
+        width: auto;
+        border-radius: 6px;
+    }
+    .map-page .mobile-filters-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex: 0 0 auto;
+        background: var(--primary-color);
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-family: inherit;
+        white-space: nowrap;
+    }
+    .map-page .sidebar.filters-open .mobile-filters-toggle { background: #ff463c; }
+
+    /* Chains panel: hidden until the button is pressed, then over the map */
+    .map-page .more-filters { display: none; }
+    .map-page .sidebar.filters-open .more-filters {
+        display: block;
+        position: absolute;
+        top: 100%;
+        right: 0;
+        left: 0;
+        max-height: 60vh;
+        max-height: 60dvh;
+        overflow-y: auto;
+        background: white;
+        padding: 8px 12px 12px;
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25);
+        border-top: 1px solid #ddd;
+    }
+    .map-page #chain-filters,
+    .map-page #subchain-filters { max-height: none; }
+    .map-page .filter-checkbox { font-size: 13px; margin-bottom: 8px; }
+
+    /* Map takes everything that is left */
+    .map-page #map {
+        flex: 1;
+        height: auto;
+        min-height: 0;
+    }
+
+    /* Footer: one thin line */
+    .map-page footer {
+        padding: 2px 8px;
+        font-size: 0.6rem;
+        line-height: 1.4;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .map-page footer p {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+@media (max-width: 768px) {
+    .map-page ~ .map-legend .legend-header h4 { white-space: nowrap; }
+    .map-page ~ .map-legend { max-width: none; }
+}
+/* Narrow phones (320-400px): keep the header to two lines at most */
+@media (max-width: 400px) {
+    .map-page .beta-tag { display: none; }
+    .map-page .logo { height: 22px; }
+    .map-page .title-container h1 { font-size: 0.82rem; }
+    .map-page .version-link,
+    .map-page .info-icon { width: 28px; height: 28px; line-height: 26px; font-size: 0.85rem; }
+    .map-page header { gap: 6px; padding: 5px 8px; }
+}

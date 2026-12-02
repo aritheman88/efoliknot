@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="../css/styles.css?v=2026-12-01-pharm" />
+    <link rel="stylesheet" href="../css/styles.css?v=2026-12-02-pharm" />
 </head>
 <body>
 
@@ -53,7 +53,7 @@
         </div>
     </div>
 
-    <div class="container">
+    <div class="container map-page">
         <header>
             <div class="logo-container">
                 <a href="https://lobby99.org.il/" target="_blank" title="בקרו באתר לובי 99">
@@ -61,12 +61,12 @@
                 </a>
             </div>
             <div class="title-container">
-                <h1>מפת מחירי הפארמים בישראל (גרסת בטא)
+                <h1>מפת מחירי הפארמים בישראל <span class="beta-tag">(גרסת בטא)</span>
                     <span id="view-badge" class="view-badge"></span>
                 </h1>
                 <p class="subtitle">סופר-פארם, גוד פארם ו-Be: השוואת מחירים בין סניפי הפארם</p>
-                <a href="../" class="version-link">🛒 חזרה למפת הסופרמרקטים</a>
-                <a href="../fruit/" class="version-link">🍓 פירות טריים — הזול ביותר בכל רשת</a>
+                <a href="../" class="version-link" title="חזרה למפת הסופרמרקטים">🛒 <span class="link-text">חזרה למפת הסופרמרקטים</span></a>
+                <a href="../fruit/" class="version-link" title="פירות טריים — הזול ביותר בכל רשת">🍓 <span class="link-text">פירות טריים — הזול ביותר בכל רשת</span></a>
             </div>
             <div id="info-button" class="leaflet-control">
                 <button class="info-icon" aria-label="מידע נוסף">i</button>
@@ -105,17 +105,23 @@
                                 <div class="reset-button-mobile">
                                     <button id="reset-filters" class="btn">איפוס</button>
                                 </div>
+                                <button type="button" id="mobile-filters-toggle" class="mobile-filters-toggle" aria-expanded="false" aria-controls="more-filters">
+                                    <i class="fas fa-filter"></i> רשתות
+                                </button>
                             </div>
                         </div>
                     </div>
 
-                    <button id="toggle-icons-btn">הצג לוגו רשת</button>
+                    <!-- On phones this block opens as a panel over the map (#mobile-filters-toggle) -->
+                    <div id="more-filters" class="more-filters">
+                        <button id="toggle-icons-btn">הצג לוגו רשת</button>
 
-                    <div class="filter-section-title">סינון לפי רשת</div>
-                    <div id="chain-filters"></div>
+                        <div class="filter-section-title">סינון לפי רשת</div>
+                        <div id="chain-filters"></div>
 
-                    <div class="filter-section-title">סינון לפי תת-רשת</div>
-                    <div id="subchain-filters"></div>
+                        <div class="filter-section-title">סינון לפי תת-רשת</div>
+                        <div id="subchain-filters"></div>
+                    </div>
                 </div>
             </div>
 
@@ -191,7 +197,7 @@
     <!-- MarkerCluster JS -->
     <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
     <!-- Custom JS -->
-    <script src="../js/map.js?v=2026-12-01d"></script>
+    <script src="../js/map.js?v=2026-12-02"></script>
 
     <!-- Password Protection Script -->
     <script>

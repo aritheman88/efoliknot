@@ -19,9 +19,9 @@
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <!-- Base CSS from parent -->
-    <link rel="stylesheet" href="../css/styles.css?v=2026-12-01" />
+    <link rel="stylesheet" href="../css/styles.css?v=2026-12-02" />
     <!-- Fruit overrides -->
-    <link rel="stylesheet" href="css/styles.css?v=2026-12-01" />
+    <link rel="stylesheet" href="css/styles.css?v=2026-12-02" />
 </head>
 <body>
 
@@ -54,7 +54,7 @@
     </div>
 </div>
 
-<div class="container">
+<div class="container map-page fruit-page">
     <header>
         <div class="logo-container">
             <a href="https://lobby99.org.il/" target="_blank" title="בקרו באתר לובי 99">
@@ -62,12 +62,12 @@
             </a>
         </div>
         <div class="title-container">
-            <h1>מפת מחירי הסופרמרקטים בישראל
+            <h1><span class="title-main">מפת מחירי הסופרמרקטים בישראל</span>
                 <span class="fruit-badge">פירות העונה — מחיר אפקטיבי</span>
             </h1>
-            <p class="subtitle">המחיר הזול ביותר לק"ג של פירות טריים ב-8 הרשתות שמפרסמות מבצעים · נתוני <span id="data-date"></span></p>
-            <a href="../" class="version-link">← חזרה למפת המחירים</a>
-            <a href="../pharm/" class="version-link">💊 מפת הפארמים</a>
+            <p class="subtitle">המחיר הזול ביותר לק"ג של פירות טריים ב-8 הרשתות שמפרסמות מבצעים · נתוני <span id="data-date" class="data-date"></span></p>
+            <a href="../" class="version-link" title="חזרה למפת הסופרמרקטים">🛒 <span class="link-text">חזרה למפת הסופרמרקטים</span></a>
+            <a href="../pharm/" class="version-link" title="מפת הפארמים">💊 <span class="link-text">מפת הפארמים</span></a>
         </div>
         <div id="info-button" class="leaflet-control">
             <button class="info-icon" aria-label="מידע נוסף">i</button>
@@ -79,6 +79,7 @@
                 <p><b>מחיר אפקטיבי:</b> המחיר לק"ג אחרי מבצע כללי שפעיל ביום הדגימה (לא מבצעי מועדון ולא קופונים). במבצע כמות, למשל 3 ק"ג ב-10 ₪, המחיר מחושב לק"ג.</p>
                 <p>פריטים שנמכרים במשקל, ומארזים שהמשקל שלהם מופיע בשם הפריט (למשל "תות שדה 500 גרם") או באתר הקניות של הרשת (למשל "תות שדה ארוז" של שופרסל, כ-250 גרם). מחיר המארז מחושב לק"ג. לא כולל אורגני, קפוא, מיובש או מיץ. אם בסניף יש כמה זנים (למשל אפרסמון ואפרסמון קרמבו), מוצג הזול מביניהם.</p>
                 <p><b>תותים:</b> תחילת העונה. חלק מהרשתות מוכרות מארזים בלי משקל מוצהר גם באתר (למשל ויקטורי), ולכן אי אפשר לחשב להן מחיר לק"ג. מוצגות רק הרשתות שאפשר לחשב. המחיר לק"ג של מארז קטן גבוה בהרבה מתותים במשקל.</p>
+                <p>הנתונים מ-<span class="data-date"></span>.</p>
                 <p>לא כולל: סניפי Be, אונליין, אילת (פטורה ממע"מ).</p>
                 <p>מצאתם טעות / יש הצעה לשיפור? <a href="https://docs.google.com/forms/d/e/1FAIpQLScFTAI98_d1DsTIEHTmFeHnFAOZx35LtrSo72w4Urw0UxWFiw/viewform?usp=sharing" target="_blank">כתבו לנו</a>. טל"ח</p>
             </div>
@@ -97,11 +98,18 @@
     <!-- Map view -->
     <div class="content" id="view-map">
         <div class="sidebar fruit-sidebar">
+            <!-- Phones: a one-line summary that opens the chain list over the map -->
+            <button type="button" id="chain-panel-toggle" class="chain-panel-toggle" aria-expanded="false" aria-controls="chain-panel-body">
+                <span id="chain-panel-summary">הזול ביותר בכל רשת</span>
+                <span class="toggle-more">כל הרשתות <i class="fas fa-chevron-down"></i></span>
+            </button>
+            <div id="chain-panel-body" class="chain-panel-body">
             <h2 id="chain-panel-title">הזול ביותר בכל רשת</h2>
             <p class="panel-note">לחצו על רשת כדי להציג רק אותה במפה</p>
             <div id="chain-panel"></div>
             <label class="promo-only"><input type="checkbox" id="promo-only"> רק סניפים עם מבצע על הפרי</label>
             <button id="show-all-chains" class="btn reset-chains" style="display:none;">הצג את כל הרשתות</button>
+            </div>
         </div>
         <div id="map"></div>
     </div>
@@ -140,7 +148,7 @@
 <!-- Leaflet JS -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <!-- Custom JS -->
-<script src="js/fruit.js?v=2026-12-01"></script>
+<script src="js/fruit.js?v=2026-12-02"></script>
 
 <!-- Password script -->
 <script>

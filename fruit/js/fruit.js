@@ -125,6 +125,11 @@ document.addEventListener('DOMContentLoaded', function () {
             el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
         });
         document.getElementById('show-all-chains').style.display = chainFilter ? 'block' : 'none';
+        // One-line summary for the collapsed chain list on phones
+        const shown = chainFilter ? rows.find(r => r.chain === chainFilter) : rows[0];
+        document.getElementById('chain-panel-summary').textContent = !shown
+            ? `${fruitLabel(fruit)}: אין מחירים`
+            : `${chainFilter ? 'מוצגת רק' : 'הכי זול:'} ${shown.chain} ${fmt(shown.min)}`;
     }
 
     // ── Legend ────────────────────────────────────────────────────────────────
@@ -253,6 +258,23 @@ document.addEventListener('DOMContentLoaded', function () {
         legendContent.style.display = hide ? 'none' : 'block';
         icon.classList.replace(hide ? 'fa-chevron-down' : 'fa-chevron-up', hide ? 'fa-chevron-up' : 'fa-chevron-down');
     });
+    if (window.matchMedia('(max-width: 768px)').matches) toggleLegendBtn.click(); // collapsed on phones
+
+    // Chain list on phones: opens over the map, so the map never resizes
+    const chainToggle = document.getElementById('chain-panel-toggle');
+    const chainSidebar = chainToggle.closest('.sidebar');
+    const setChainsOpen = open => {
+        chainSidebar.classList.toggle('chains-open', open);
+        chainToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    chainToggle.addEventListener('click', () => setChainsOpen(!chainSidebar.classList.contains('chains-open')));
+    map.on('click', () => setChainsOpen(false));
+    // After picking a chain (or "show all") on a phone, close the list to show the map
+    document.getElementById('chain-panel-body').addEventListener('click', e => {
+        if (e.target.closest('.chain-row, #show-all-chains') && window.matchMedia('(max-width: 768px)').matches) {
+            setChainsOpen(false);
+        }
+    });
 
     // Info popup
     const infoButton = document.querySelector('.info-icon');
@@ -270,7 +292,7 @@ document.addEventListener('DOMContentLoaded', function () {
         .then(json => {
             data = json;
             const [y, m, d] = data.date.split('-');
-            document.getElementById('data-date').textContent = `${d}.${m}.${y}`;
+            document.querySelectorAll('.data-date').forEach(el => { el.textContent = `${d}.${m}.${y}`; });
             buildFruitTabs();
             let saved = null;
             try { saved = localStorage.getItem('fruitSelected'); } catch (e) { /* ignore */ }

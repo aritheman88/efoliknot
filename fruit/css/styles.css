@@ -169,3 +169,92 @@
     .fruit-table { font-size: 11px; }
     .fruit-table th, .fruit-table td { padding: 6px 8px; }
 }
+
+/* ── Map-first layout on phones (2026-12-02) ──────────────────────────────
+   The header, links and footer use the shared .map-page rules in
+   ../css/styles.css. Here the fruit picker and map/table tabs shrink to
+   one line each, and the chain list folds into a one-line summary that
+   opens over the map. */
+.chain-panel-toggle { display: none; }
+
+@media (max-width: 768px) {
+    /* Header: the fruit badge is the page title on phones */
+    .fruit-page .title-main { display: none; }
+    .fruit-page .fruit-badge {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 0.95rem;
+        font-weight: bold;
+        padding: 0;
+        margin: 0;
+    }
+
+    /* Fruit picker: one line per fruit */
+    .fruit-page .fruit-tabs { padding: 5px 8px; gap: 5px; }
+    .fruit-page .fruit-tab {
+        flex-direction: row;
+        gap: 5px;
+        min-width: 0;
+        padding: 4px 9px;
+        border-radius: 16px;
+        flex-shrink: 0;
+    }
+    .fruit-page .fruit-name { font-size: 13px; white-space: nowrap; }
+    .fruit-page .fruit-from { font-size: 10px; }
+    .fruit-page .fruit-group-label { font-size: 11px; }
+    .fruit-page .tab-btn { padding: 4px 14px; font-size: 12px; }
+
+    /* Chain list: summary bar, list opens over the map */
+    .fruit-page .fruit-sidebar { padding: 5px 10px; }
+    .fruit-page .chain-panel-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        min-height: 36px;
+        padding: 6px 10px;
+        border: 1px solid #66bb6a;
+        border-radius: 6px;
+        background: #f1f8f1;
+        color: #1b5e20;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: bold;
+        cursor: pointer;
+        text-align: right;
+    }
+    .fruit-page #chain-panel-summary {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .fruit-page .toggle-more {
+        flex-shrink: 0;
+        font-size: 12px;
+        font-weight: normal;
+        color: var(--primary-color);
+    }
+    .fruit-page .sidebar.chains-open .toggle-more i { transform: rotate(180deg); }
+    .fruit-page .chain-panel-body { display: none; }
+    .fruit-page .sidebar.chains-open .chain-panel-body {
+        display: block;
+        position: absolute;
+        top: 100%;
+        right: 0;
+        left: 0;
+        max-height: 65vh;
+        max-height: 65dvh;
+        overflow-y: auto;
+        background: white;
+        padding: 8px 12px 12px;
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25);
+        border-top: 1px solid #ddd;
+    }
+    .fruit-page .chain-panel-body h2 { font-size: 0.95rem; }
+
+    /* Table view fills the same space the map does */
+    .fruit-page #view-table { min-height: 0; }
+}

@@ -526,10 +526,26 @@ document.addEventListener('DOMContentLoaded', function () {
                                    hidden ? 'fa-chevron-down' : 'fa-chevron-up');
             localStorage.setItem('legendVisible', hidden ? 'true' : 'false');
         });
-        if (localStorage.getItem('legendVisible') === 'false') {
+        // On phones the legend starts collapsed unless the user opened it before.
+        const legendPref = localStorage.getItem('legendVisible');
+        if (legendPref === 'false' ||
+            (legendPref === null && window.matchMedia('(max-width: 768px)').matches)) {
             legendContent.style.display = 'none';
             icon.classList.replace('fa-chevron-down', 'fa-chevron-up');
         }
+    }
+
+    // ── Chains panel on phones (opens over the map; the map never resizes) ────
+    const filtersToggle = document.getElementById('mobile-filters-toggle');
+    if (filtersToggle) {
+        const sidebar = filtersToggle.closest('.sidebar');
+        const setFiltersOpen = open => {
+            sidebar.classList.toggle('filters-open', open);
+            filtersToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+        filtersToggle.addEventListener('click', () =>
+            setFiltersOpen(!sidebar.classList.contains('filters-open')));
+        map.on('click', () => setFiltersOpen(false));
     }
 
     // ── Info popup ────────────────────────────────────────────────────────────
