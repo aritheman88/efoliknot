@@ -265,7 +265,7 @@ document.addEventListener('DOMContentLoaded', function () {
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closePopup(); });
 
     // ── Load ──────────────────────────────────────────────────────────────────
-    fetch('data/fruit_prices.json')
+    fetch('data/fruit_prices.json', { cache: 'no-cache' })
         .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(json => {
             data = json;

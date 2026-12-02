@@ -28,9 +28,10 @@ from config import pg_config
 warnings.filterwarnings('ignore')
 
 # Default filters
-DEFAULT_EXCLUDED_CHAINS = ['סופר פארם','Yellow','דור אלון']
-DEFAULT_EXCLUDED_SUBCHAINS = ['Be','אונליין']
-DEFAULT_EXCLUDED_CITIES = ['unknown']
+from map_filters import EXCLUDED_CHAINS, EXCLUDED_SUBCHAINS, EXCLUDED_CITIES
+DEFAULT_EXCLUDED_CHAINS = EXCLUDED_CHAINS
+DEFAULT_EXCLUDED_SUBCHAINS = EXCLUDED_SUBCHAINS
+DEFAULT_EXCLUDED_CITIES = EXCLUDED_CITIES
 
 # Output directory
 OUTPUT_DIR = Path(__file__).parent / 'data'

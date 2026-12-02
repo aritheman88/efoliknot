@@ -31,6 +31,9 @@ ENV/
 data/popular_items_avg_prices.csv
 data/store_price_comp_2025-11-02.csv
 data/*.geojson
+# the two map views are served from data/
+!data/stores.geojson
+!data/stores_effective.geojson
 
 # OS
 .DS_Store

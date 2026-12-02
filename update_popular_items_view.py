@@ -19,6 +19,7 @@ import argparse
 from datetime import datetime
 import time
 from config import pg_config
+from map_filters import EXCLUDED_CHAINS, sql_list
 
 
 def validate_date(date_string):
@@ -77,6 +78,7 @@ def build_matview_sql(upload_date, min_stores):
     Returns:
         str: Complete CREATE MATERIALIZED VIEW SQL statement
     """
+    excluded_in = sql_list(EXCLUDED_CHAINS)
     return f"""
     CREATE MATERIALIZED VIEW public.popular_items_avg_prices AS
     WITH popular_items AS (
@@ -86,7 +88,7 @@ def build_matview_sql(upload_date, min_stores):
         WHERE allprices.upload_date = '{upload_date}'
             AND allprices.itemprice > 0
             AND allprices.itemprice IS NOT NULL
-            AND all_stores.chainname NOT IN ('סופר פארם', 'Yellow', 'דור אלון')
+            AND all_stores.chainname NOT IN ({excluded_in})
             AND all_stores.subchainname != 'Be'
             AND all_stores.subchainname != 'אונליין'
         GROUP BY allprices.itemcode
@@ -107,7 +109,7 @@ def build_matview_sql(upload_date, min_stores):
     WHERE p.upload_date = '{upload_date}'
         AND p.itemprice > 0
         AND p.itemprice IS NOT NULL
-        AND s.chainname NOT IN ('סופר פארם', 'Yellow', 'דור אלון')
+        AND s.chainname NOT IN ({excluded_in})
         AND s.subchainname != 'Be'
         AND s.subchainname != 'אונליין'
     GROUP BY i.itemcode, i.itemname, i.supplier, i.brand, i.category

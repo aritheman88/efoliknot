@@ -8,10 +8,10 @@ Creates/refreshes the popular_items_avg_effective_prices MATERIALIZED VIEW.
 "Effective price" = LEAST(regular_price, promo_price_per_unit)
 i.e. if an item is on promotion, use the promo price; otherwise use the regular price.
 
-Only includes chains that have promo data:
-    אושר עד, ויקטורי, טיב טעם, יוחננוף, מחסני השוק, קרפור, רמי לוי, שופרסל, פרש מרקט (since 2026-11-15)
+Same store set as the regular map (map_filters.py). Since 2026-12-01 every price
+chain publishes promos, so all map chains are included.
 
-Used as the baseline for the subchains map (efoliknot.net/subchains).
+Used as the baseline for the effective-price view of the main map (efoliknot.net).
 
 Usage:
     python update_popular_items_effective_view.py  (always prompts interactively)
@@ -24,13 +24,8 @@ import psycopg2
 import time
 from datetime import datetime
 from config import pg_config
+from map_filters import EXCLUDED_CHAINS, EXCLUDED_SUBCHAINS, sql_list
 
-# Chains that have promo data — only these are included in the baseline
-PROMO_CHAINS = ['אושר עד', 'ויקטורי', 'טיב טעם', 'יוחננוף', 'מחסני השוק', 'קרפור', 'רמי לוי', 'שופרסל', 'פרש מרקט']
-
-# Subchains/cities to exclude (same as main map)
-EXCLUDED_SUBCHAINS = ['Be', 'אונליין']
-EXCLUDED_CITIES = ['unknown']
 
 
 def validate_date(date_string):
@@ -60,14 +55,13 @@ def build_matview_sql(upload_date, min_stores):
     Effective price per item per store:
         LEAST(pr.itemprice, COALESCE(ap.discounted_price_per_unit, pr.itemprice))
 
-    Only chains in PROMO_CHAINS are included, since the subchains map
-    only shows stores from those chains.
+    Chains/subchains are filtered exactly as on the regular map.
 
     Parameters are baked in as literals (materialized views cannot be parameterized).
     """
     # Build IN clause for promo chains
-    chains_in = ', '.join(f"'{c}'" for c in PROMO_CHAINS)
-    subchains_in = ', '.join(f"'{c}'" for c in EXCLUDED_SUBCHAINS)
+    chains_in = sql_list(EXCLUDED_CHAINS)
+    subchains_in = sql_list(EXCLUDED_SUBCHAINS)
 
     return f"""
     CREATE MATERIALIZED VIEW public.popular_items_avg_effective_prices AS
@@ -81,17 +75,23 @@ def build_matview_sql(upload_date, min_stores):
                 COALESCE(ap.discounted_price_per_unit, pr.itemprice)
             ) AS effective_price
         FROM allprices pr
-        LEFT JOIN allpromos ap
+        LEFT JOIN (
+            -- cheapest active promo per store+item: one row, so an item with
+            -- several promos is not counted several times in the averages
+            SELECT store_code, itemcode, MIN(discounted_price_per_unit) AS discounted_price_per_unit
+            FROM allpromos
+            WHERE upload_date = '{upload_date}'
+              AND promotion_end_date >= '{upload_date}'
+              AND discounted_price_per_unit IS NOT NULL
+            GROUP BY store_code, itemcode
+        ) ap
             ON  ap.store_code  = pr.store_code
             AND ap.itemcode    = pr.itemcode
-            AND ap.upload_date = pr.upload_date
-            AND ap.promotion_end_date >= pr.upload_date
-            AND ap.discounted_price_per_unit IS NOT NULL
         JOIN all_stores s ON pr.store_code = s.store_code
         WHERE pr.upload_date = '{upload_date}'
             AND pr.itemprice > 0
             AND pr.itemprice IS NOT NULL
-            AND s.chainname IN ({chains_in})
+            AND s.chainname NOT IN ({chains_in})
             AND s.subchainname NOT IN ({subchains_in})
             AND s.city != 'unknown'
     ),
@@ -135,7 +135,7 @@ def update_matview(upload_date, min_stores, dry_run=False):
     print(f"{'=' * 60}")
     print(f"Date:                    {upload_date}")
     print(f"Minimum stores:          {min_stores}")
-    print(f"Chains included:         {', '.join(PROMO_CHAINS)}")
+    print(f"Chains included:         excluded {', '.join(EXCLUDED_CHAINS)}")
     print(f"Dry run:                 {dry_run}")
     print(f"{'=' * 60}\n")
 

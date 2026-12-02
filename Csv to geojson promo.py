@@ -6,8 +6,8 @@ CSV to GeoJSON Converter - Effective Prices (Subchains Map)
 Converts store_effective_comparisons.csv to stores.geojson for the
 subchains map at efoliknot.net/subchains.
 
-Reads from:  subchains/data/store_effective_comparisons.csv
-Writes to:   subchains/data/stores.geojson
+Reads from:  data/store_effective_comparisons.csv
+Writes to:   data/stores_effective.geojson
 
 Usage:
     python csv_to_geojson_promo.py
@@ -24,8 +24,8 @@ from pathlib import Path
 
 # Paths relative to this script's location (efoliknot/)
 SCRIPT_DIR = Path(__file__).parent
-INPUT_CSV  = SCRIPT_DIR / 'subchains' / 'data' / 'store_effective_comparisons.csv'
-OUTPUT_GEOJSON = SCRIPT_DIR / 'subchains' / 'data' / 'stores.geojson'
+INPUT_CSV  = SCRIPT_DIR / 'data' / 'store_effective_comparisons.csv'
+OUTPUT_GEOJSON = SCRIPT_DIR / 'data' / 'stores_effective.geojson'
 
 
 def is_numeric_string(s):

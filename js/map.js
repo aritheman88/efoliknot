@@ -1,161 +1,84 @@
-document.addEventListener('DOMContentLoaded', function() {
-// Legal Disclaimer Modal
-const disclaimerModal = document.getElementById('disclaimer-modal');
-const acceptBtn = document.getElementById('accept-disclaimer');
+// efoliknot.net main map: one map, two price views.
+//   regular   - data/stores.geojson            (shelf prices)
+//   effective - data/stores_effective.geojson  (lower of shelf / promo price)
+// Switching views only recolours the existing markers and refreshes their
+// popups; it never refits or recentres the map, so users can flip back and
+// forth on the same area.
+document.addEventListener('DOMContentLoaded', function () {
 
-// Check if user has already accepted
-const hasAccepted = localStorage.getItem('disclaimerAccepted');
-
-if (hasAccepted === 'true') {
-    // User has already accepted, hide modal
-    disclaimerModal.style.display = 'none';
-} else {
-    // Show modal and prevent interaction with the page
-    disclaimerModal.style.display = 'block';
-
-    // Disable map interaction until accepted
+    // ── Disclaimer ────────────────────────────────────────────────────────────
+    const disclaimerModal = document.getElementById('disclaimer-modal');
+    const acceptBtn = document.getElementById('accept-disclaimer');
     const mapElement = document.getElementById('map');
-    if (mapElement) {
-        mapElement.style.pointerEvents = 'none';
+
+    if (localStorage.getItem('disclaimerAccepted') === 'true') {
+        disclaimerModal.style.display = 'none';
+    } else {
+        disclaimerModal.style.display = 'block';
+        if (mapElement) mapElement.style.pointerEvents = 'none';
     }
-}
+    acceptBtn.addEventListener('click', function () {
+        localStorage.setItem('disclaimerAccepted', 'true');
+        disclaimerModal.style.display = 'none';
+        if (mapElement) mapElement.style.pointerEvents = 'auto';
+    });
 
-// Handle accept button click
-acceptBtn.addEventListener('click', function() {
-    // Save acceptance to localStorage
-    localStorage.setItem('disclaimerAccepted', 'true');
+    // Page settings: pharm/index.html sets window.EFOLIKNOT_MAP to point at its
+    // own data and at the shared images one folder up.
+    const CFG = Object.assign({ dataDir: 'data/', imgDir: 'img/', logos: {} }, window.EFOLIKNOT_MAP || {});
 
-    // Hide modal
-    disclaimerModal.style.display = 'none';
+    // ── Views ─────────────────────────────────────────────────────────────────
+    const VIEWS = {
+        regular: {
+            file: CFG.dataDir + 'stores.geojson',
+            label: 'מחירים רגילים',
+            badge: 'מחירי מדף, ללא מבצעים'
+        },
+        effective: {
+            file: CFG.dataDir + 'stores_effective.geojson',
+            label: 'מחיר אפקטיבי',
+            badge: 'כולל מבצעים'
+        }
+    };
 
-    // Re-enable map interaction
-    const mapElement = document.getElementById('map');
-    if (mapElement) {
-        mapElement.style.pointerEvents = 'auto';
+    function initialView() {
+        const fromUrl = new URLSearchParams(window.location.search).get('view');
+        if (fromUrl && VIEWS[fromUrl]) return fromUrl;
+        return 'regular';
     }
-});
 
-    // Initialize map centered at Israel
+    let view = initialView();
+    let iconMode = 'price';   // 'price' | 'logo'
+
+    // ── Map ───────────────────────────────────────────────────────────────────
     const map = L.map('map').setView([31.7683, 35.2137], 8);
-
-    // Expose map globally so password script can access it
     window.map = map;
 
-    // Add OpenStreetMap tile layer
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 19
     }).addTo(map);
 
-    // Create marker cluster group with custom icons based on average price
-    const markers = L.markerClusterGroup({
-        disableClusteringAtZoom: 15,
-        spiderfyOnMaxZoom: true,
-        showCoverageOnHover: false,
-        zoomToBoundsOnClick: true,
-        // Add custom icon creation function
-        iconCreateFunction: function(cluster) {
-            // Calculate average price difference for all markers in this cluster
-            const childMarkers = cluster.getAllChildMarkers();
-            let totalPriceDiff = 0;
-            let validMarkers = 0;
-
-// Check each marker for average_price_diff data
-childMarkers.forEach(function(marker) {
-    let priceDiff;
-    if (marker.options && marker.options.priceDiff !== undefined) {
-        priceDiff = parseFloat(marker.options.priceDiff);
-    } else if (marker.feature &&
-              marker.feature.properties &&
-              marker.feature.properties.average_price_diff !== undefined &&
-              marker.feature.properties.average_price_diff !== null) {
-        priceDiff = parseFloat(marker.feature.properties.average_price_diff);
+    // View switch lives on the map itself, so it is visible on mobile too.
+    const viewSwitchEl = document.getElementById('view-switch');
+    if (viewSwitchEl) {
+        const viewControl = L.control({ position: 'topright' });
+        viewControl.onAdd = function () {
+            L.DomEvent.disableClickPropagation(viewSwitchEl);
+            L.DomEvent.disableScrollPropagation(viewSwitchEl);
+            viewSwitchEl.hidden = false;
+            return viewSwitchEl;
+        };
+        viewControl.addTo(map);
     }
 
-    if (!isNaN(priceDiff)) {
-        totalPriceDiff += priceDiff;
-        validMarkers++;
-    }
-});
+    // The initial fit to all stores must not override a view the user (or
+    // geolocation) has already chosen.
+    let viewportSet = false;
+    mapElement.addEventListener('pointerdown', () => { viewportSet = true; });
+    mapElement.addEventListener('wheel', () => { viewportSet = true; }, { passive: true });
 
-// Calculate average
-const avgPriceDiff = validMarkers > 0 ? totalPriceDiff / validMarkers : 0;
-
-            // Determine icon color based on average price difference
-            let className;
-
-            if (avgPriceDiff <= -8) {
-                className = 'marker-cluster-dark-green'; // Below -8% - dark green
-            } else if (avgPriceDiff <= -3) {
-                className = 'marker-cluster-light-green'; // -8% to -3% - light green
-            } else if (avgPriceDiff <= 3) {
-                className = 'marker-cluster-yellow'; // -3% to 3% - yellow
-            } else if (avgPriceDiff <= 8) {
-                className = 'marker-cluster-orange'; // 3% to 8% - orange
-            } else {
-                className = 'marker-cluster-red'; // Above 8% - red
-            }
-
-
-            return new L.DivIcon({
-                html: '<div><span>' + cluster.getChildCount() + '</span></div>',
-                className: 'marker-cluster ' + className,
-                iconSize: new L.Point(40, 40)
-            });
-        }
-    });
-
-    // Expose markers globally for password script
-    window.markers = markers;
-
-    // Function to center map on user's location
-    window.centerMapOnUserLocation = function() {
-        if ("geolocation" in navigator) {
-            navigator.geolocation.getCurrentPosition(
-                function(position) {
-                    // Success - user granted permission
-                    const userLat = position.coords.latitude;
-                    const userLng = position.coords.longitude;
-
-                    // Center map on user's location with city-level zoom (12-13)
-                    map.setView([userLat, userLng], 12);
-
-                    // Optional: Add a marker to show user's location
-                    const userLocationIcon = L.divIcon({
-                        className: 'user-location-marker',
-                        html: '<div style="background-color:#4285F4; width:16px; height:16px; border-radius:50%; border:3px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.3);"></div>',
-                        iconSize: [16, 16],
-                        iconAnchor: [8, 8]
-                    });
-
-                    L.marker([userLat, userLng], { icon: userLocationIcon })
-                        .addTo(map)
-                        .bindPopup('המיקום שלך')
-                        .openPopup();
-                },
-                function(error) {
-                    // Error or user denied permission - fall back to showing all markers
-                    console.log('Geolocation error:', error.message);
-                    if (window.markers && window.markers.getBounds && window.markers.getLayers().length > 0) {
-                        map.fitBounds(window.markers.getBounds(), { padding: [50, 50] });
-                    }
-                },
-                {
-                    enableHighAccuracy: true,  // Use GPS on mobile devices
-                    timeout: 5000,             // Wait up to 5 seconds
-                    maximumAge: 0              // Don't use cached position
-                }
-            );
-        } else {
-            // Browser doesn't support geolocation - fall back to showing all markers
-            console.log('Geolocation not supported');
-            if (window.markers && window.markers.getBounds && window.markers.getLayers().length > 0) {
-                map.fitBounds(window.markers.getBounds(), { padding: [50, 50] });
-            }
-        }
-    };
-
-    // Chain logo mapping
+    // ── Chain logos ───────────────────────────────────────────────────────────
     const chainLogos = {
         'רמי לוי': 'ramiLevi.png',
         'שופרסל': 'shufersal.png',
@@ -181,331 +104,477 @@ const avgPriceDiff = validMarkers > 0 ? totalPriceDiff / validMarkers : 0;
         'דבאח': 'dabah.png',
         'פרש מרקט': 'freshmarket.png',
         'שוק העיר': 'shuk.png'
-        // Add more chains as needed
     };
-
-    // Default image for unknown chains
+    Object.assign(chainLogos, CFG.logos);
     const defaultLogo = 'lobby99 water.png';
 
-    // Store data references
-    let storesData = [];
-    let visibleMarkers = [];
-
-    // Simplified store filter - only price difference
-    const filters = {
-        priceDiff: 20 // Default to show all stores
-    };
-
-    // DOM elements for filters
-    const priceDiffFilter = document.getElementById('price-diff-filter');
-    const resetFiltersBtn = document.getElementById('reset-filters');
-    const storeDetails = document.getElementById('store-details');
-
-    // Load GeoJSON data
-    fetch('data/stores.geojson')
-        .then(response => response.json())
-        .then(data => {
-            storesData = data.features;
-            addMarkersToMap(storesData);
-        })
-        .catch(error => {
-            console.error('Error loading GeoJSON data:', error);
-            alert('שגיאה בטעינת נתוני המפה. אנא נסה שוב מאוחר יותר.');
-        });
-
-    // Helper function to get chain logo
     function getChainLogo(chainname) {
-        // Check if we have a specific logo for this chain
-        if (chainname && chainLogos[chainname]) {
-            return chainLogos[chainname];
-        }
-
-        // Try to find a partial match if direct match not found
+        if (chainname && chainLogos[chainname]) return chainLogos[chainname];
         if (chainname) {
             for (const [key, value] of Object.entries(chainLogos)) {
-                if (chainname.includes(key)) {
-                    return value;
-                }
+                if (chainname.includes(key)) return value;
             }
         }
-
-        // Return default logo if no match found
         return defaultLogo;
     }
 
-    // Create marker with popup for each store
-    function createMarker(store) {
-        const props = store.properties;
+    function escapeHtml(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
 
-        // Format average_price_diff to 1 decimal place
-        const formattedPriceDiff = props.average_price_diff !== null && props.average_price_diff !== undefined
-            ? parseFloat(props.average_price_diff).toFixed(1)
-            : 0;
+    // ── Price colour helpers ──────────────────────────────────────────────────
+    function getPriceColor(d) {
+        if (d <= -8) return '#006400';
+        if (d <= -3) return '#32CD32';
+        if (d <= 3)  return '#FFFF00';
+        if (d <= 8)  return '#FF8C00';
+        return '#FF0000';
+    }
+    function getPriceClass(d) {
+        if (d <= -8) return 'price-dark-green';
+        if (d <= -3) return 'price-light-green';
+        if (d <= 3)  return 'price-neutral';
+        if (d <= 8)  return 'price-orange';
+        return 'price-higher';
+    }
+    function getClusterClass(d) {
+        if (d <= -8) return 'marker-cluster-dark-green';
+        if (d <= -3) return 'marker-cluster-light-green';
+        if (d <= 3)  return 'marker-cluster-yellow';
+        if (d <= 8)  return 'marker-cluster-orange';
+        return 'marker-cluster-red';
+    }
+    function formatDiff(d) {
+        const abs = Math.abs(d).toFixed(1);
+        return (d < 0 ? '-' : d > 0 ? '+' : '') + abs + '%';
+    }
 
-        // Determine marker color based on price difference
-        let markerColor;
-        const priceDiff = parseFloat(props.average_price_diff);
-
-        if (priceDiff <= -8) {
-            markerColor = '#006400'; // Dark green for below -8%
-        } else if (priceDiff <= -3) {
-            markerColor = '#32CD32'; // Light green for -8% to -3%
-        } else if (priceDiff <= 3) {
-            markerColor = '#FFFF00'; // Yellow for -3% to 3%
-        } else if (priceDiff <= 8) {
-            markerColor = '#FF8C00'; // Orange for 3% to 8%
-        } else {
-            markerColor = '#FF0000'; // Red for above 8%
+    // ── Marker cluster group ──────────────────────────────────────────────────
+    const markers = L.markerClusterGroup({
+        disableClusteringAtZoom: 15,
+        spiderfyOnMaxZoom: true,
+        showCoverageOnHover: false,
+        zoomToBoundsOnClick: true,
+        iconCreateFunction: function (cluster) {
+            const count = cluster.getChildCount();
+            if (iconMode === 'logo') {
+                return new L.DivIcon({
+                    html: '<div><span>' + count + '</span></div>',
+                    className: 'marker-cluster marker-cluster-logo',
+                    iconSize: new L.Point(40, 40)
+                });
+            }
+            let total = 0, n = 0;
+            cluster.getAllChildMarkers().forEach(function (m) {
+                const d = m.store && m.store.diff[view];
+                if (d !== null && d !== undefined && !isNaN(d)) { total += d; n++; }
+            });
+            const avg = n > 0 ? total / n : 0;
+            return new L.DivIcon({
+                html: '<div><span>' + count + '</span></div>',
+                className: 'marker-cluster ' + getClusterClass(avg),
+                iconSize: new L.Point(40, 40)
+            });
         }
+    });
+    window.markers = markers;
+    map.addLayer(markers);
 
-        // Create custom icon
-        const icon = L.divIcon({
+    // ── Geolocation ───────────────────────────────────────────────────────────
+    window.centerMapOnUserLocation = function () {
+        if (!('geolocation' in navigator)) { fitAll(); return; }
+        navigator.geolocation.getCurrentPosition(
+            function (pos) {
+                viewportSet = true;
+                map.setView([pos.coords.latitude, pos.coords.longitude], 12);
+                const icon = L.divIcon({
+                    className: 'user-location-marker',
+                    html: '<div style="background:#4285F4;width:16px;height:16px;border-radius:50%;border:3px solid white;box-shadow:0 0 4px rgba(0,0,0,.3)"></div>',
+                    iconSize: [16, 16], iconAnchor: [8, 8]
+                });
+                L.marker([pos.coords.latitude, pos.coords.longitude], { icon })
+                    .addTo(map).bindPopup('המיקום שלך').openPopup();
+            },
+            function () { fitAll(); },
+            { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+        );
+    };
+
+    function fitAll() {
+        if (markers.getLayers().length > 0)
+            map.fitBounds(markers.getBounds(), { padding: [50, 50] });
+    }
+
+    // ── State ─────────────────────────────────────────────────────────────────
+    const stores = [];               // {code, props, diff:{regular, effective}, marker, shown}
+    let activeChains = new Set();
+    let activeSubchains = new Set();
+    let chainMap = {};
+    let priceDiffMax = 20;
+
+    // ── Load both views ───────────────────────────────────────────────────────
+    function loadGeojson(file) {
+        return fetch(file, { cache: 'no-cache' }).then(r => {
+            if (!r.ok) throw new Error(file + ': ' + r.status);
+            return r.json();
+        });
+    }
+
+    Promise.allSettled([loadGeojson(VIEWS.regular.file), loadGeojson(VIEWS.effective.file)])
+        .then(([reg, eff]) => {
+            if (reg.status !== 'fulfilled' && eff.status !== 'fulfilled') throw reg.reason;
+            const byCode = new Map();
+            const add = (result, key) => {
+                if (result.status !== 'fulfilled') {
+                    console.error('Could not load the ' + key + ' view:', result.reason);
+                    return;
+                }
+                result.value.features.forEach(f => {
+                    const p = f.properties;
+                    const code = p.store_code;
+                    if (!code || !f.geometry) return;
+                    // Some subchain names are numeric in the GeoJSON; filters sort them as text.
+                    ['chainname', 'subchainname'].forEach(k => {
+                        if (p[k] !== null && p[k] !== undefined) p[k] = String(p[k]).trim();
+                    });
+                    let s = byCode.get(code);
+                    if (!s) {
+                        s = { code, props: p, coords: f.geometry.coordinates,
+                              diff: { regular: null, effective: null }, shown: false };
+                        byCode.set(code, s);
+                    }
+                    const d = parseFloat(p.average_price_diff);
+                    s.diff[key] = isNaN(d) ? null : d;
+                });
+            };
+            add(reg, 'regular');
+            add(eff, 'effective');
+            byCode.forEach(s => stores.push(s));
+
+            stores.forEach(s => { s.marker = createMarker(s); });
+            buildFilters();
+            applyView();
+            if (!viewportSet) fitAll();
+        })
+        .catch(err => {
+            console.error('Error loading map data:', err);
+            const msg = document.createElement('div');
+            msg.className = 'map-error';
+            msg.textContent = 'שגיאה בטעינת נתוני המפה. אנא נסה שוב מאוחר יותר.';
+            mapElement.appendChild(msg);
+        });
+
+    // ── Markers ───────────────────────────────────────────────────────────────
+    function makeIcon(s) {
+        if (iconMode === 'logo') {
+            return L.divIcon({
+                className: 'logo-marker',
+                html: `<div class="logo-marker-inner"><img src="${CFG.imgDir}${getChainLogo(s.props.chainname)}" alt=""></div>`,
+                iconSize: [36, 36],
+                iconAnchor: [18, 18]
+            });
+        }
+        const d = s.diff[view];
+        return L.divIcon({
             className: 'custom-marker',
-            html: `<div style="background-color:${markerColor}; width:20px; height:20px; border-radius:50%; border:2px solid #fff;"></div>`,
+            html: `<div style="background-color:${getPriceColor(d)};width:20px;height:20px;border-radius:50%;border:2px solid #fff;"></div>`,
             iconSize: [20, 20],
             iconAnchor: [10, 10]
         });
+    }
 
-        // Create marker
-        const marker = L.marker([store.geometry.coordinates[1], store.geometry.coordinates[0]], {
-            icon: icon,
-            riseOnHover: true,
-            title: props.store_name,
-            priceDiff: parseFloat(props.average_price_diff), // Add price difference directly to marker options
-            properties: props
-        });
+    function diffRow(s, key) {
+        const d = s.diff[key];
+        const value = (d === null || d === undefined)
+            ? '<span class="popup-na">אין נתון</span>'
+            : `<span class="price-indicator ${getPriceClass(d)}"><span class="number-wrapper">${formatDiff(d)}</span></span>`;
+        return `<tr class="${key === view ? 'active' : ''}">
+                    <td>${VIEWS[key].label}</td><td>${value}</td>
+                </tr>`;
+    }
 
-        // Get chain logo path
-        const logoPath = `img/${getChainLogo(props.chainname)}`;
-
-        // Create popup content with formatted price difference
-        const popupContent = `
-            <div class="popup-header">${props.store_name || 'חנות'}</div>
+    function popupHtml(s) {
+        const p = s.props;
+        const logoPath = `${CFG.imgDir}${getChainLogo(p.chainname)}`;
+        return `
+            <div class="popup-header">${escapeHtml(p.store_name || 'חנות')}</div>
             <div class="popup-content">
                 <p class="chain-name">
-                    <img src="${logoPath}" alt="${props.chainname}" class="chain-logo-small">
-                    ${props.chainname || ''} ${props.subchainname ? '- ' + props.subchainname : ''}
+                    <img src="${logoPath}" alt="" class="chain-logo-small">
+                    ${escapeHtml(p.chainname || '')} ${p.subchainname ? '- ' + escapeHtml(p.subchainname) : ''}
                 </p>
-                <p>${props.address || ''}, ${props.city || ''}</p>
-                ${formattedPriceDiff ? `
-                <p>הפרש מחירים ממוצע:
-                    <span class="price-indicator ${
-                        priceDiff <= -8 ? 'price-dark-green' :
-                        priceDiff <= -3 ? 'price-light-green' :
-                        priceDiff <= 3 ? 'price-neutral' :
-                        priceDiff <= 8 ? 'price-orange' :
-                        'price-higher'
-                    }">
-                        <span class="number-wrapper">${formattedPriceDiff < 0 ? '-' : formattedPriceDiff > 0 ? '+' : ''}${Math.abs(formattedPriceDiff)}%</span>
-                    </span>
-                </p>` : ''}
-            </div>
-        `;
+                <p>${escapeHtml(p.address || '')}, ${escapeHtml(p.city || '')}</p>
+                <p class="popup-diffs-title">הפרש מחירים ממוצע:</p>
+                <table class="popup-diffs">
+                    ${diffRow(s, 'regular')}
+                    ${diffRow(s, 'effective')}
+                </table>
+                ${s.diff.regular !== null ? `
+                <button class="btn popup-price-btn" data-store-code="${escapeHtml(s.code)}">טבלת מחירים (רגילים)</button>` : ''}
+            </div>`;
+    }
 
-        // Add popup to marker
-        marker.bindPopup(popupContent);
-
-        // Add click event to marker
-        marker.on('click', () => {
-            showStoreDetails(props);
+    function createMarker(s) {
+        const marker = L.marker([s.coords[1], s.coords[0]], {
+            icon: makeIcon(s),
+            riseOnHover: true,
+            title: s.props.store_name
         });
-
+        marker.store = s;
+        marker.bindPopup(() => popupHtml(s));
         return marker;
     }
 
-    // Add markers to map
-    function addMarkersToMap(data) {
+    // Show/hide markers for the current view and filters (no refit).
+    function applyFilters() {
+        const toAdd = [], toRemove = [];
+        stores.forEach(s => {
+            const d = s.diff[view];
+            const p = s.props;
+            const show = d !== null && d !== undefined
+                && d <= priceDiffMax
+                && activeChains.has(p.chainname)
+                && (!p.subchainname || activeSubchains.has(p.subchainname));
+            if (show && !s.shown) toAdd.push(s.marker);
+            if (!show && s.shown) toRemove.push(s.marker);
+            s.shown = show;
+        });
+        if (toRemove.length) markers.removeLayers(toRemove);
+        if (toAdd.length) markers.addLayers(toAdd);
+    }
 
-        // Clear existing markers
-        markers.clearLayers();
-        visibleMarkers = [];
+    // Recolour every marker for the current view/icon mode and refresh clusters.
+    function restyle() {
+        stores.forEach(s => s.marker.setIcon(makeIcon(s)));
+        markers.refreshClusters();
+        // An open popup shows both numbers; re-render it to move the highlight.
+        stores.forEach(s => {
+            if (s.marker.isPopupOpen()) s.marker.getPopup().setContent(popupHtml(s));
+        });
+    }
 
-        // Add new markers
-        data.forEach(store => {
-            if (matchesFilters(store)) {
-                const marker = createMarker(store);
-                markers.addLayer(marker);
-                visibleMarkers.push({
-                    storeId: store.properties.storeid || store.properties.store_code,
-                    marker: marker
-                });
-            }
+    // ── View switch ───────────────────────────────────────────────────────────
+    const viewButtons = document.querySelectorAll('.view-switch-btn');
+    const viewBadge = document.getElementById('view-badge');
+
+    function applyView() {
+        viewButtons.forEach(b => {
+            const on = b.dataset.view === view;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        if (viewBadge) {
+            viewBadge.textContent = `${VIEWS[view].label} — ${VIEWS[view].badge}`;
+            viewBadge.classList.toggle('effective', view === 'effective');
+        }
+        document.body.dataset.view = view;
+        applyFilters();
+        restyle();
+    }
+
+    function setView(next) {
+        if (!VIEWS[next] || next === view) return;
+        view = next;
+        try {
+            const url = new URL(window.location.href);
+            if (view === 'regular') url.searchParams.delete('view');
+            else url.searchParams.set('view', view);
+            history.replaceState(null, '', url);
+        } catch (e) { /* ignore */ }
+        if (typeof gtag === 'function') gtag('event', 'price_view', { view: view });
+        applyView();
+    }
+
+    viewButtons.forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+
+    // ── Chain / subchain filters ──────────────────────────────────────────────
+    function buildFilters() {
+        chainMap = {};
+        stores.forEach(s => {
+            const c = s.props.chainname, sc = s.props.subchainname;
+            if (!c) return;
+            if (!chainMap[c]) chainMap[c] = new Set();
+            if (sc) chainMap[c].add(sc);
+        });
+        activeChains = new Set(Object.keys(chainMap));
+        Object.values(chainMap).forEach(set => set.forEach(sc => activeSubchains.add(sc)));
+
+        const chainContainer = document.getElementById('chain-filters');
+        chainContainer.innerHTML = '';
+
+        const toggleRow = document.createElement('div');
+        toggleRow.className = 'select-all-row';
+        toggleRow.innerHTML = `
+            <button class="select-all-btn" id="chain-select-all">בחר הכל</button>
+            <button class="select-all-btn" id="chain-deselect-all">נקה הכל</button>`;
+        chainContainer.appendChild(toggleRow);
+
+        const setAll = checked => {
+            chainContainer.querySelectorAll('input[type=checkbox]').forEach(cb => {
+                cb.checked = checked;
+                if (checked) activeChains.add(cb.value); else activeChains.delete(cb.value);
+            });
+            rebuildSubchainOptions();
+            applyFilters();
+        };
+        document.getElementById('chain-select-all').addEventListener('click', () => setAll(true));
+        document.getElementById('chain-deselect-all').addEventListener('click', () => setAll(false));
+
+        Object.keys(chainMap).sort((a, b) => a.localeCompare(b, 'he')).forEach(chain => {
+            const label = document.createElement('label');
+            label.className = 'filter-checkbox';
+            label.innerHTML = `
+                <input type="checkbox" checked>
+                <img src="${CFG.imgDir}${getChainLogo(chain)}" alt="" class="filter-logo">
+                <span></span>`;
+            const cb = label.querySelector('input');
+            cb.value = chain;
+            label.querySelector('span').textContent = chain;
+            cb.addEventListener('change', function () {
+                if (this.checked) activeChains.add(chain); else activeChains.delete(chain);
+                rebuildSubchainOptions();
+                applyFilters();
+            });
+            chainContainer.appendChild(label);
         });
 
-        // Add marker cluster group to map
-        map.addLayer(markers);
-
-        // Fit map to markers bounds if there are any
-        if (visibleMarkers.length > 0) {
-            map.fitBounds(markers.getBounds(), { padding: [50, 50] });
-        }
+        rebuildSubchainOptions();
     }
 
-    // Check if store matches current filters - simplified to only check price difference
-    function matchesFilters(store) {
-        const props = store.properties;
+    function rebuildSubchainOptions() {
+        const container = document.getElementById('subchain-filters');
+        container.innerHTML = '';
+        const relevant = new Set();
+        activeChains.forEach(c => { if (chainMap[c]) chainMap[c].forEach(sc => relevant.add(sc)); });
+        activeSubchains.forEach(sc => { if (!relevant.has(sc)) activeSubchains.delete(sc); });
+        relevant.forEach(sc => activeSubchains.add(sc));
 
-        // Price difference filter - show stores with price difference LESS THAN the max value
-        if (props.average_price_diff === undefined || props.average_price_diff === null || props.average_price_diff > filters.priceDiff) {
-            return false;
+        if (relevant.size === 0) {
+            container.innerHTML = '<p class="no-subchains">אין תת-רשתות</p>';
+            return;
         }
-
-        return true;
-    }
-
-    // Show store details in sidebar
-    function showStoreDetails(props) {
-        // Format price difference to 1 decimal place
-        const formattedPriceDiff = props.average_price_diff !== null && props.average_price_diff !== undefined
-            ? parseFloat(props.average_price_diff).toFixed(1)
-            : 0;
-
-        const priceDiff = parseFloat(formattedPriceDiff);
-        let priceClass = '';
-        let priceText = '';
-
-        if (priceDiff <= -8) {
-            priceClass = 'price-dark-green';
-            priceText = `${priceDiff < 0 ? '-' : ''}${Math.abs(priceDiff)}% (מחיר נמוך מאוד מהממוצע)`;
-        } else if (priceDiff <= -3) {
-            priceClass = 'price-light-green';
-            priceText = `${priceDiff < 0 ? '-' : ''}${Math.abs(priceDiff)}% (מחיר נמוך מהממוצע)`;
-        } else if (priceDiff <= 3) {
-            priceClass = 'price-neutral';
-            priceText = `${priceDiff < 0 ? '-' : ''}${Math.abs(priceDiff)}% (דומה לממוצע)`;
-        } else if (priceDiff <= 8) {
-            priceClass = 'price-orange';
-            priceText = `+${priceDiff}% (מחיר גבוה מהממוצע)`;
-        } else {
-            priceClass = 'price-higher';
-            priceText = `+${priceDiff}% (מחיר גבוה מאוד מהממוצע)`;
-        }
-
-        // Get chain logo path
-        const logoPath = `img/${getChainLogo(props.chainname)}`;
-
-        const detailsHTML = `
-            <div class="store-logo-container">
-                <img src="${logoPath}" alt="${props.chainname}" class="chain-logo">
-            </div>
-
-            <div class="store-detail-item">
-                <span class="detail-label">שם החנות:</span>
-                <span class="detail-value">${props.store_name || 'לא זמין'}</span>
-            </div>
-            <div class="store-detail-item">
-                <span class="detail-label">רשת:</span>
-                <span class="detail-value">${props.chainname || 'לא זמין'}</span>
-            </div>
-            ${props.subchainname ? `
-            <div class="store-detail-item">
-                <span class="detail-label">תת-רשת:</span>
-                <span class="detail-value">${props.subchainname}</span>
-            </div>` : ''}
-            <div class="store-detail-item">
-                <span class="detail-label">כתובת:</span>
-                <span class="detail-value">${props.address || 'לא זמין'}, ${props.city || ''}</span>
-            </div>
-            <div class="store-detail-item">
-                <span class="detail-label">מיקוד:</span>
-                <span class="detail-value">${props.zipcode || 'לא זמין'}</span>
-            </div>
-            <div class="store-detail-item">
-                <span class="detail-label">הפרש מחירים:</span>
-                <span class="detail-value">
-                    <span class="price-indicator ${priceClass}"><span class="number-wrapper">${priceText}</span></span>
-                </span>
-            </div>
-            <div class="store-detail-item">
-                <span class="detail-label">קוד חנות:</span>
-                <span class="detail-value">${props.store_code || 'לא זמין'}</span>
-            </div>
-            <div class="store-detail-item">
-                <button class="btn" onclick="showStorePrices('${props.store_code}')">הצג טבלת מחירים</button>
-            </div>
-        `;
-
-        if (storeDetails) {
-            storeDetails.innerHTML = detailsHTML;
-        }
-    }
-
-    // Event Listeners
-
-// Add debouncing for better mobile performance
-let sliderTimeout;
-
-// Price difference filter - now filters stores with price difference LESS THAN the max value
-priceDiffFilter.addEventListener('input', function() {
-    filters.priceDiff = parseInt(this.value);
-    clearTimeout(sliderTimeout);
-    sliderTimeout = setTimeout(() => {
-        addMarkersToMap(storesData);
-    }, 300); // Wait 300ms after user stops sliding
-});
-
-priceDiffFilter.addEventListener('change', function() {
-    addMarkersToMap(storesData);
-});
-
-    // Reset filters
-    resetFiltersBtn.addEventListener('click', function() {
-        // Reset filter values
-        filters.priceDiff = 20; // Reset to 20 to show all stores
-
-        // Reset DOM elements
-        priceDiffFilter.value = 20;
-
-        // Update map
-        addMarkersToMap(storesData);
-    });
-
-    // Handle popup link clicks
-    document.addEventListener('click', function(e) {
-        if (e.target && e.target.classList.contains('popup-link')) {
-            e.preventDefault();
-            const storeId = e.target.getAttribute('data-store-id');
-            const storeCode = e.target.getAttribute('data-store-code');
-
-            // Find the store and show details
-            const store = storesData.find(s => {
-                const id = s.properties.storeid || s.properties.store_code;
-                return id.toString() === storeId;
+        [...relevant].sort((a, b) => a.localeCompare(b, 'he')).forEach(sc => {
+            const label = document.createElement('label');
+            label.className = 'filter-checkbox subchain-checkbox';
+            label.innerHTML = '<input type="checkbox"><span></span>';
+            const cb = label.querySelector('input');
+            cb.value = sc;
+            cb.checked = activeSubchains.has(sc);
+            label.querySelector('span').textContent = sc;
+            cb.addEventListener('change', function () {
+                if (this.checked) activeSubchains.add(sc); else activeSubchains.delete(sc);
+                applyFilters();
             });
+            container.appendChild(label);
+        });
+    }
 
-            if (store) {
-                showStoreDetails(store.properties);
-            }
+    // ── Price range slider / reset ────────────────────────────────────────────
+    const priceDiffFilter = document.getElementById('price-diff-filter');
+    const resetFiltersBtn = document.getElementById('reset-filters');
+    let sliderTimeout;
 
-            // Then show price table if store code is available
-            if (storeCode) {
-                showStorePrices(storeCode);
-            }
-        }
+    priceDiffFilter.addEventListener('input', function () {
+        priceDiffMax = parseInt(this.value, 10);
+        clearTimeout(sliderTimeout);
+        sliderTimeout = setTimeout(applyFilters, 300);
+    });
+    priceDiffFilter.addEventListener('change', function () {
+        priceDiffMax = parseInt(this.value, 10);
+        applyFilters();
     });
 
-    // Close modal when clicking the X or outside the modal
+    resetFiltersBtn.addEventListener('click', function () {
+        priceDiffMax = 20;
+        priceDiffFilter.value = 20;
+        document.querySelectorAll('#chain-filters input[type=checkbox]').forEach(cb => {
+            cb.checked = true;
+            activeChains.add(cb.value);
+        });
+        rebuildSubchainOptions();
+        document.querySelectorAll('#subchain-filters input[type=checkbox]').forEach(cb => {
+            cb.checked = true;
+            activeSubchains.add(cb.value);
+        });
+        applyFilters();
+    });
+
+    // ── Price colours / chain logos toggle ────────────────────────────────────
+    const toggleIconsBtn = document.getElementById('toggle-icons-btn');
+    toggleIconsBtn.addEventListener('click', function () {
+        iconMode = iconMode === 'price' ? 'logo' : 'price';
+        this.textContent = iconMode === 'price' ? 'הצג לוגו רשת' : 'הצג לפי מחיר';
+        const legend = document.getElementById('map-legend');
+        if (legend) legend.style.display = iconMode === 'price' ? '' : 'none';
+        restyle();
+    });
+
+    // ── Legend toggle ─────────────────────────────────────────────────────────
+    const toggleLegendBtn = document.getElementById('toggle-legend');
+    const legendContent = document.getElementById('legend-content');
+    if (toggleLegendBtn && legendContent) {
+        const icon = toggleLegendBtn.querySelector('i');
+        toggleLegendBtn.addEventListener('click', function () {
+            const hidden = legendContent.style.display === 'none';
+            legendContent.style.display = hidden ? 'block' : 'none';
+            icon.classList.replace(hidden ? 'fa-chevron-up' : 'fa-chevron-down',
+                                   hidden ? 'fa-chevron-down' : 'fa-chevron-up');
+            localStorage.setItem('legendVisible', hidden ? 'true' : 'false');
+        });
+        if (localStorage.getItem('legendVisible') === 'false') {
+            legendContent.style.display = 'none';
+            icon.classList.replace('fa-chevron-down', 'fa-chevron-up');
+        }
+    }
+
+    // ── Info popup ────────────────────────────────────────────────────────────
+    const infoButton = document.querySelector('.info-icon');
+    const infoPopup = document.getElementById('info-popup');
+    const closeInfo = document.querySelector('.close-info');
+    const overlay = document.getElementById('popup-overlay');
+    const hideInfo = () => {
+        infoPopup.style.display = 'none';
+        if (overlay) overlay.style.display = 'none';
+    };
+    if (infoButton && infoPopup) {
+        infoButton.addEventListener('click', function (e) {
+            e.stopPropagation();
+            infoPopup.style.display = 'block';
+            if (overlay) overlay.style.display = 'block';
+        });
+        closeInfo.addEventListener('click', hideInfo);
+        if (overlay) overlay.addEventListener('click', hideInfo);
+        infoPopup.addEventListener('click', e => e.stopPropagation());
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && infoPopup.style.display === 'block') hideInfo();
+        });
+    }
+
+    // ── Store price table modal ───────────────────────────────────────────────
     const modal = document.getElementById('price-modal');
     const closeBtn = document.querySelector('.close-modal');
-
     if (closeBtn && modal) {
-        closeBtn.addEventListener('click', function() {
-            modal.style.display = 'none';
-        });
-
-        window.addEventListener('click', function(event) {
-            if (event.target == modal) {
-                modal.style.display = 'none';
-            }
-        });
+        closeBtn.addEventListener('click', () => { modal.style.display = 'none'; });
+        window.addEventListener('click', e => { if (e.target === modal) modal.style.display = 'none'; });
     }
+
+    // Popup button -> price table (popups are rendered dynamically).
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest && e.target.closest('.popup-price-btn');
+        if (btn) {
+            e.preventDefault();
+            window.showStorePrices(btn.dataset.storeCode);
+        }
+    });
 
     // Store files hold [[itemcode, price], ...]; item names and national averages
     // live once in data/store_files/_items.json (see export_store_files.py).
     let itemsDictPromise = null;
     function loadItemsDict() {
         if (!itemsDictPromise) {
-            itemsDictPromise = fetch('data/store_files/_items.json')
+            itemsDictPromise = fetch(CFG.dataDir + 'store_files/_items.json', { cache: 'no-cache' })
                 .then(r => {
                     if (!r.ok) throw new Error(`items dictionary: ${r.status}`);
                     return r.json();
@@ -536,59 +605,47 @@ priceDiffFilter.addEventListener('change', function() {
         });
     }
 
-    // Function to fetch and display store price data
-    window.showStorePrices = function(storeCode) {
-        console.log('showStorePrices called with store code:', storeCode);
+    // Table state lives here so search/sort listeners are attached only once.
+    const table = { data: null, sortBy: 'name', sortDir: 'asc', search: '' };
+    const tableContainer = document.getElementById('price-table-container');
+    const searchInput = document.getElementById('price-search');
+    const sortButtons = document.querySelectorAll('.sort-btn');
 
-        // Get elements
-        const modal = document.getElementById('price-modal');
+    searchInput.addEventListener('input', function () {
+        table.search = this.value;
+        if (table.data) renderPriceTable();
+    });
+    sortButtons.forEach(button => {
+        button.addEventListener('click', function () {
+            const sortBy = this.getAttribute('data-sort');
+            if (sortBy === table.sortBy) table.sortDir = table.sortDir === 'asc' ? 'desc' : 'asc';
+            else { table.sortBy = sortBy; table.sortDir = 'asc'; }
+            sortButtons.forEach(btn => btn.classList.remove('active'));
+            this.classList.add('active');
+            if (table.data) renderPriceTable();
+        });
+    });
+
+    window.showStorePrices = function (storeCode) {
         const modalTitle = document.getElementById('price-modal-title');
         const modalStoreInfo = document.getElementById('price-modal-store-info');
-        const tableContainer = document.getElementById('price-table-container');
-        const searchInput = document.getElementById('price-search');
-        const sortButtons = document.querySelectorAll('.sort-btn');
-
-        console.log('Modal element exists:', !!modal);
-        console.log('Table container exists:', !!tableContainer);
-
-        if (!modal || !tableContainer) {
-            console.error('Required modal elements not found in the DOM');
-            return;
-        }
-
-        // Show loading state and display modal
+        table.data = null;
+        table.search = '';
+        searchInput.value = '';
         tableContainer.innerHTML = '<p class="text-center">טוען נתונים...</p>';
         modal.style.display = 'block';
 
-        // Log the full URL we're fetching from
-        const fetchUrl = `data/store_files/${storeCode}.json`;
-        console.log('Fetching from URL:', fetchUrl);
-
-        // Fetch the store price data
-        fetch(fetchUrl)
-            .then(response => {
-                console.log('Fetch response status:', response.status);
-                if (!response.ok) {
-                    throw new Error(`Network response was not ok: ${response.status}`);
-                }
-                return response.json();
+        fetch(`${CFG.dataDir}store_files/${encodeURIComponent(storeCode)}.json`, { cache: 'no-cache' })
+            .then(r => {
+                if (!r.ok) throw new Error(`Network response was not ok: ${r.status}`);
+                return r.json();
             })
             .then(expandStoreFile)
             .then(data => {
-                console.log('Data received:', data);
-                console.log('Number of prices:', data.prices ? data.prices.length : 0);
-
-                // Update modal title and store info
-                if (modalTitle) modalTitle.textContent = `טבלת מחירים - ${data.store_name}`;
-                if (modalStoreInfo) modalStoreInfo.textContent = `${data.chainname}${data.subchainname ? ' - ' + data.subchainname : ''}, ${data.city}`;
-
-                // Create table with the price data
-                createPriceTable(data, tableContainer);
-
-                // Setup search functionality
-                if (searchInput && sortButtons) {
-                    setupSearchAndSort(data, tableContainer, searchInput, sortButtons);
-                }
+                modalTitle.textContent = `טבלת מחירים - ${data.store_name}`;
+                modalStoreInfo.textContent = `${data.chainname}${data.subchainname ? ' - ' + data.subchainname : ''}, ${data.city}`;
+                table.data = data;
+                renderPriceTable();
             })
             .catch(error => {
                 console.error('Error fetching store prices:', error);
@@ -596,50 +653,51 @@ priceDiffFilter.addEventListener('change', function() {
                     <div class="error-message">
                         <p>שגיאה בטעינת נתוני המחירים</p>
                         <p>אנא נסה שוב מאוחר יותר</p>
-                        <p><small>פרטי השגיאה: ${error.message}</small></p>
-                    </div>
-                `;
+                    </div>`;
             });
     };
 
-    // Create the price table
-    function createPriceTable(data, container, sortBy = 'name', sortDir = 'asc', searchTerm = '') {
-        // Make a copy of the prices array for sorting and filtering
-        let prices = [...data.prices];
-
-        // Filter by search term if provided
-        if (searchTerm) {
-            const term = searchTerm.toLowerCase();
+    function renderPriceTable() {
+        let prices = [...table.data.prices];
+        if (table.search) {
+            const term = table.search.toLowerCase();
             prices = prices.filter(item =>
-                (item.itemname && item.itemname.toLowerCase().includes(term)) ||
-                (item.manufacturer && item.manufacturer.toLowerCase().includes(term)) ||
-                (item.brand && item.brand.toLowerCase().includes(term)) ||
-                (item.category && item.category.toLowerCase().includes(term))
-            );
+                ['itemname', 'manufacturer', 'brand', 'category']
+                    .some(k => item[k] && item[k].toLowerCase().includes(term)));
         }
-
-        // Sort the data based on the selected sort option
+        const dir = table.sortDir === 'asc' ? 1 : -1;
         prices.sort((a, b) => {
-            switch (sortBy) {
-                case 'name':
-                    return sortDir === 'asc'
-                        ? (a.itemname || '').localeCompare(b.itemname || '')
-                        : (b.itemname || '').localeCompare(a.itemname || '');
-                case 'price':
-                    const aPrice = a.price || 0;
-                    const bPrice = b.price || 0;
-                    return sortDir === 'asc' ? aPrice - bPrice : bPrice - aPrice;
-                case 'diff':
-                    const aDiff = a.price_diff_pct || 0;
-                    const bDiff = b.price_diff_pct || 0;
-                    return sortDir === 'asc' ? aDiff - bDiff : bDiff - aDiff;
-                default:
-                    return 0;
+            switch (table.sortBy) {
+                case 'name':  return dir * (a.itemname || '').localeCompare(b.itemname || '', 'he');
+                case 'price': return dir * ((a.price || 0) - (b.price || 0));
+                case 'diff':  return dir * ((a.price_diff_pct || 0) - (b.price_diff_pct || 0));
+                default:      return 0;
             }
         });
 
-        // Create the table
-        let tableHTML = `
+        let rows = '';
+        if (prices.length === 0) {
+            rows = '<tr><td colspan="7" class="text-center">לא נמצאו מוצרים</td></tr>';
+        } else {
+            prices.forEach(item => {
+                let diffClass = 'price-neutral-cell';
+                if (item.price_diff_pct < -3) diffClass = 'price-lower-cell';
+                else if (item.price_diff_pct > 3) diffClass = 'price-higher-cell';
+                const diff = (item.price_diff_pct === null || item.price_diff_pct === undefined)
+                    ? '-' : formatDiff(item.price_diff_pct).replace('%', '');
+                rows += `
+                    <tr>
+                        <td>${escapeHtml(item.itemname || '-')}</td>
+                        <td>${escapeHtml(item.manufacturer || '-')}</td>
+                        <td>${escapeHtml(item.brand || '-')}</td>
+                        <td>${escapeHtml(item.category || '-')}</td>
+                        <td>${item.price ? item.price.toFixed(2) : '-'}</td>
+                        <td>${item.average_price ? item.average_price.toFixed(2) : '-'}</td>
+                        <td class="price-diff-cell ${diffClass}"><span class="number-wrapper">${diff}</span></td>
+                    </tr>`;
+            });
+        }
+        tableContainer.innerHTML = `
             <table class="price-table">
                 <thead>
                     <tr>
@@ -652,101 +710,7 @@ priceDiffFilter.addEventListener('change', function() {
                         <th>הפרש (%)</th>
                     </tr>
                 </thead>
-                <tbody>
-        `;
-
-        // Add rows for each price item
-        if (prices.length === 0) {
-            tableHTML += `
-                <tr>
-                    <td colspan="7" class="text-center">לא נמצאו מוצרים</td>
-                </tr>
-            `;
-        } else {
-            prices.forEach(item => {
-                // Determine price difference class
-                let diffClass = 'price-neutral-cell';
-                if (item.price_diff_pct < -3) {
-                    diffClass = 'price-lower-cell';
-                } else if (item.price_diff_pct > 3) {
-                    diffClass = 'price-higher-cell';
-                }
-
-                // Format price and difference values
-                const formattedPrice = item.price ? item.price.toFixed(2) : '-';
-                const formattedAvgPrice = item.average_price ? item.average_price.toFixed(2) : '-';
-                let formattedDiff;
-                if (item.price_diff_pct !== null && item.price_diff_pct !== undefined) {
-                    const absDiff = Math.abs(item.price_diff_pct).toFixed(1);
-                    formattedDiff = item.price_diff_pct < 0 ? `-${absDiff}` : item.price_diff_pct > 0 ? `+${absDiff}` : '0.0';
-                } else {
-                    formattedDiff = '-';
-                }
-
-                // Add the row
-                tableHTML += `
-                    <tr>
-                        <td>${item.itemname || '-'}</td>
-                        <td>${item.manufacturer || '-'}</td>
-                        <td>${item.brand || '-'}</td>
-                        <td>${item.category || '-'}</td>
-                        <td>${formattedPrice}</td>
-                        <td>${formattedAvgPrice}</td>
-                        <td class="price-diff-cell ${diffClass}">
-                            <span class="number-wrapper">${formattedDiff}</span>
-                        </td>
-                    </tr>
-                `;
-            });
-        }
-
-        tableHTML += `
-                </tbody>
-            </table>
-        `;
-
-        // Update the container with the table
-        container.innerHTML = tableHTML;
-    }
-
-    // Setup search and sort functionality
-    function setupSearchAndSort(data, container, searchInput, sortButtons) {
-        let currentSortBy = 'name';
-        let currentSortDir = 'asc';
-        let currentSearchTerm = '';
-
-        // Search input event
-        searchInput.addEventListener('input', function() {
-            currentSearchTerm = this.value;
-            createPriceTable(data, container, currentSortBy, currentSortDir, currentSearchTerm);
-        });
-
-        // Sort buttons event
-        sortButtons.forEach(button => {
-            button.addEventListener('click', function() {
-                const sortBy = this.getAttribute('data-sort');
-
-                // Update sort direction if clicking the same button
-                if (sortBy === currentSortBy) {
-                    currentSortDir = currentSortDir === 'asc' ? 'desc' : 'asc';
-                } else {
-                    currentSortBy = sortBy;
-                    currentSortDir = 'asc';
-                }
-
-                // Update active button
-                sortButtons.forEach(btn => btn.classList.remove('active'));
-                this.classList.add('active');
-
-                // Update the table
-                createPriceTable(data, container, currentSortBy, currentSortDir, currentSearchTerm);
-            });
-        });
+                <tbody>${rows}</tbody>
+            </table>`;
     }
 });
-
-// For testing in browser console
-function testPriceTable() {
-    console.log('Testing price table with ram_064');
-    showStorePrices('ram_064');
-}

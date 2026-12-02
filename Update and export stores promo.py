@@ -4,17 +4,16 @@ Update Store Effective Price Comparisons and Export to CSV
 ==========================================================
 
 Mirrors update_and_export_stores.py but uses effective prices (regular or promo,
-whichever is lower) for the subchains map at efoliknot.net/subchains.
+whichever is lower) for the effective-price view of the main map (efoliknot.net).
 
-Only includes chains that have promo data:
-    אושר עד, ויקטורי, טיב טעם, יוחננוף, מחסני השוק, קרפור, רמי לוי, שופרסל, פרש מרקט (since 2026-11-15)
+Same store set as the regular map (map_filters.py).
 
 Requires: popular_items_avg_effective_prices materialized view to exist.
 Run update_popular_items_effective_view.py first.
 
 Output:
-    subchains/data/store_effective_comparisons_YYYY-MM-DD.csv  (dated archive)
-    subchains/data/store_effective_comparisons.csv             (for map)
+    data/store_effective_comparisons_YYYY-MM-DD.csv  (dated archive)
+    data/store_effective_comparisons.csv             (for map)
 
 Usage:
     python update_and_export_stores_promo.py  (always prompts interactively)
@@ -29,18 +28,11 @@ from pathlib import Path
 from datetime import datetime
 import warnings
 from config import pg_config
+from map_filters import EXCLUDED_CHAINS, EXCLUDED_SUBCHAINS, EXCLUDED_CITIES, sql_list
 
 warnings.filterwarnings('ignore')
 
-# Chains with promo data — only these are included
-PROMO_CHAINS = ['אושר עד', 'ויקטורי', 'טיב טעם', 'יוחננוף', 'מחסני השוק', 'קרפור', 'רמי לוי', 'שופרסל', 'פרש מרקט']
-
-# Subchains/cities to exclude (same as main map)
-EXCLUDED_SUBCHAINS = ['Be', 'אונליין']
-EXCLUDED_CITIES = ['unknown']
-
-# Output directory — inside the subchains frontend folder
-OUTPUT_DIR = Path(__file__).parent / 'subchains' / 'data'
+OUTPUT_DIR = Path(__file__).parent / 'data'
 
 
 def timestamp():
@@ -65,11 +57,11 @@ def build_view_sql(upload_date):
     Compares each store's effective prices against the national effective average
     from popular_items_avg_effective_prices (the materialized view).
 
-    Only chains in PROMO_CHAINS are included.
+    Chains/subchains/cities are filtered exactly as on the regular map.
     """
-    chains_in = ', '.join(f"'{c}'" for c in PROMO_CHAINS)
-    subchains_in = ', '.join(f"'{c}'" for c in EXCLUDED_SUBCHAINS)
-    cities_in = ', '.join(f"'{c}'" for c in EXCLUDED_CITIES)
+    chains_in = sql_list(EXCLUDED_CHAINS)
+    subchains_in = sql_list(EXCLUDED_SUBCHAINS)
+    cities_in = sql_list(EXCLUDED_CITIES)
 
     return f"""
     CREATE OR REPLACE VIEW public.store_effective_price_comparisons AS
@@ -102,18 +94,24 @@ def build_view_sql(upload_date):
         FROM all_stores s
         JOIN allprices pr
             ON pr.store_code  = s.store_code
-        LEFT JOIN allpromos ap
+        LEFT JOIN (
+            -- cheapest active promo per store+item: one row, so an item with
+            -- several promos is not counted several times in the averages
+            SELECT store_code, itemcode, MIN(discounted_price_per_unit) AS discounted_price_per_unit
+            FROM allpromos
+            WHERE upload_date = '{upload_date}'
+              AND promotion_end_date >= '{upload_date}'
+              AND discounted_price_per_unit IS NOT NULL
+            GROUP BY store_code, itemcode
+        ) ap
             ON  ap.store_code  = pr.store_code
             AND ap.itemcode    = pr.itemcode
-            AND ap.upload_date = pr.upload_date
-            AND ap.promotion_end_date >= pr.upload_date
-            AND ap.discounted_price_per_unit IS NOT NULL
         JOIN popular_items_avg_effective_prices pi
             ON pi.itemcode = pr.itemcode
         WHERE pr.upload_date = '{upload_date}'
             AND pr.itemprice > 0
             AND pr.itemprice IS NOT NULL
-            AND s.chainname IN ({chains_in})
+            AND s.chainname NOT IN ({chains_in})
             AND s.subchainname NOT IN ({subchains_in})
             AND s.city NOT IN ({cities_in})
     )
@@ -141,7 +139,7 @@ def update_view(conn, upload_date):
     """Create or replace the store_effective_price_comparisons view."""
     print(f"[{timestamp()}] Step 1: Updating store_effective_price_comparisons view...")
     print(f"[{timestamp()}]   Date:              {upload_date}")
-    print(f"[{timestamp()}]   Chains included:   {', '.join(PROMO_CHAINS)}")
+    print(f"[{timestamp()}]   Chains included:   excluded {', '.join(EXCLUDED_CHAINS)}")
 
     start_time = datetime.now()
     view_sql = build_view_sql(upload_date)
