@@ -16,7 +16,7 @@ map's materialized views are untouched.
 Output (pharm/data/):
   stores.geojson, stores_effective.geojson     the two map views
   store_comparisons_<date>.csv                  both scores per store (archive)
-  store_files/_items.json, <store_code>.json   price tables (shelf prices),
+  store_files/items.json, <store_code>.json   price tables (shelf prices),
                                                 same format as export_store_files.py
 """
 import argparse
@@ -170,8 +170,8 @@ def main(date, min_stores):
               'items': {str(int(r.itemcode)): [clean(r.itemname), clean(r.supplier), clean(r.brand),
                                                clean(r.category), round(float(r.avg_regular), 2)]
                         for r in items.itertuples()}}
-    (sf / '_items.json').write_text(json.dumps(shared, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-    written = {'_items.json'}
+    (sf / 'items.json').write_text(json.dumps(shared, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    written = {'items.json'}
     by_store = dict(tuple(p.groupby('store_code')))
     for r in onmap.itertuples():
         g = by_store[r.store_code]

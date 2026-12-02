@@ -9,7 +9,7 @@ same date: it reads the popular_items_avg_prices materialized view and the store
 list in data/store_price_comparisons.csv.
 
 Output (data/store_files/):
-  _items.json        one shared dictionary of the popular items:
+  items.json        one shared dictionary of the popular items:
                      {"date", "fields", "items": {itemcode: [name, manufacturer, brand, category, avg]}}
   <store_code>.json  per store: metadata + "items": [[itemcode, price], ...]
                      (popular items only, i.e. the items the store grade is based on)
@@ -79,10 +79,10 @@ def main(upload_date):
                                          round(float(r.average_price), 2)]
                   for r in it.itertuples()},
     }
-    (OUT_DIR / '_items.json').write_text(json.dumps(shared, ensure_ascii=False, separators=(',', ':')),
+    (OUT_DIR / 'items.json').write_text(json.dumps(shared, ensure_ascii=False, separators=(',', ':')),
                                          encoding='utf-8')
 
-    written = {'_items.json'}
+    written = {'items.json'}
     by_store = dict(tuple(prices.groupby('store_code')))
     for s in stores.itertuples():
         g = by_store.get(s.store_code)
@@ -108,7 +108,7 @@ def main(upload_date):
     for name in old - written:
         (OUT_DIR / name).unlink()
     size = sum(p.stat().st_size for p in OUT_DIR.glob('*.json')) / 1e6
-    print(f'Wrote {len(written) - 1:,} store files + _items.json ({size:.0f} MB), '
+    print(f'Wrote {len(written) - 1:,} store files + items.json ({size:.0f} MB), '
           f'removed {len(old - written)} old files, {time.time() - t0:.0f}s')
 
 

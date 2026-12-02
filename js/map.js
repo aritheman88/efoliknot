@@ -589,11 +589,12 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // Store files hold [[itemcode, price], ...]; item names and national averages
-    // live once in data/store_files/_items.json (see export_store_files.py).
+    // live once in data/store_files/items.json (see export_store_files.py). No leading underscore:
+    // GitHub Pages (Jekyll) does not publish files whose names start with '_'.
     let itemsDictPromise = null;
     function loadItemsDict() {
         if (!itemsDictPromise) {
-            itemsDictPromise = fetch(CFG.dataDir + 'store_files/_items.json', { cache: 'no-cache' })
+            itemsDictPromise = fetch(CFG.dataDir + 'store_files/items.json', { cache: 'no-cache' })
                 .then(r => {
                     if (!r.ok) throw new Error(`items dictionary: ${r.status}`);
                     return r.json();
