@@ -16,7 +16,7 @@ map's materialized views are untouched.
 Output (pharm/data/):
   stores.geojson, stores_effective.geojson     the two map views
   store_comparisons_<date>.csv                  both scores per store (archive)
-  store_files/items.json, <store_code>.json   price tables (shelf prices),
+  store_files/items.json, <store_code>.json   price tables (shelf + promo/effective prices),
                                                 same format as export_store_files.py
 """
 import argparse
@@ -33,6 +33,7 @@ import pandas as pd
 import psycopg2
 
 from config import pg_config
+from store_promos import best_promos, encode
 
 OUT = Path(__file__).parent / 'pharm' / 'data'
 PHARM_CHAINS = ['סופר פארם', 'גוד פארם']
@@ -100,12 +101,9 @@ def main(date, min_stores):
         from allprices
         where upload_date = %s and store_code = any(%s) and itemprice > 0
         group by 1, 2""", (date, codes))
-    promos = q(cur, """
-        select store_code, itemcode, min(discounted_price_per_unit)::float as promo
-        from allpromos
-        where upload_date = %s and store_code = any(%s)
-          and promotion_end_date >= %s and discounted_price_per_unit > 0
-        group by 1, 2""", (date, codes, date))
+    # cheapest active promo per store+item (same promo value as min(); details for the price tables)
+    promos = best_promos(cur, date, where='and a.store_code = any(%(codes)s)',
+                         ppu_filter='a.discounted_price_per_unit > 0', params={'codes': codes})
     print(f'{len(stores)} drugstores, {prices.store_code.nunique()} with prices, '
           f'{len(prices):,} prices, {len(promos):,} promo prices ({time.time() - t0:.0f}s)')
 
@@ -131,6 +129,10 @@ def main(date, min_stores):
     popular = pd.Index(names.itemcode)
     p = prices[prices.itemcode.isin(popular)].merge(promos, how='left', on=['store_code', 'itemcode'])
     p['effective'] = p[['price', 'promo']].min(axis=1)
+    cheaper = p.promo < p.price
+    p['promo_enc'] = None
+    p.loc[cheaper, 'promo_enc'] = pd.Series([encode(r) for r in p[cheaper].itertuples()],
+                                            index=p.index[cheaper], dtype=object)
     avg = p.groupby('itemcode').agg(avg_regular=('price', 'mean'), avg_effective=('effective', 'mean'))
     p = p.join(avg, on='itemcode')
     p['d_regular'] = (p.price - p.avg_regular) / p.avg_regular * 100
@@ -166,9 +168,10 @@ def main(date, min_stores):
     sf.mkdir(exist_ok=True)
     old = {f.name for f in sf.glob('*.json')}
     shared = {'date': date,
-              'fields': ['itemname', 'manufacturer', 'brand', 'category', 'average_price'],
+              'fields': ['itemname', 'manufacturer', 'brand', 'category', 'average_price', 'average_effective_price'],
               'items': {str(int(r.itemcode)): [clean(r.itemname), clean(r.supplier), clean(r.brand),
-                                               clean(r.category), round(float(r.avg_regular), 2)]
+                                               clean(r.category), round(float(r.avg_regular), 2),
+                                               round(float(r.avg_effective), 2)]
                         for r in items.itertuples()}}
     (sf / 'items.json').write_text(json.dumps(shared, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     written = {'items.json'}
@@ -179,7 +182,8 @@ def main(date, min_stores):
                'subchainname': clean(r.subchainname), 'city': clean(r.city),
                'latitude': float(r.latitude), 'longitude': float(r.longitude),
                'average_price_diff': round(float(r.regular), 2), 'item_count': len(g), 'date': date,
-               'items': [[int(c), round(float(v), 2)] for c, v in zip(g.itemcode, g.price)]}
+               'items': [[int(c), round(float(v), 2)] + ([e] if isinstance(e, list) else [])
+                         for c, v, e in zip(g.itemcode, g.price, g.promo_enc)]}
         name = f'{r.store_code}.json'
         (sf / name).write_text(json.dumps(doc, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
         written.add(name)

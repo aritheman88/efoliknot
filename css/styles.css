@@ -1676,3 +1676,44 @@ footer {
 @media (max-width: 768px) {
     .price-modal-header .store-info { display: block; font-size: 0.8rem; }
 }
+
+/* Store price table: promo + effective columns (2026-12-02) */
+.price-table .promo-cell { min-width: 90px; }
+.price-table .promo-main { display: block; font-weight: bold; color: #c62828; white-space: nowrap; }
+.price-table .promo-tags { display: block; font-size: 0.75em; color: #777; }
+.price-table tr.has-promo .effective-cell { font-weight: bold; color: #1b5e20; }
+.price-table-count { font-size: 0.8rem; color: #666; margin: 0 0 6px; }
+.promo-only-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    white-space: nowrap;
+}
+@media (max-width: 768px) {
+    /* phones: name, regular, promo, effective, difference */
+    .price-table th:nth-child(8), .price-table td:nth-child(8) { display: none; }
+    .price-table .promo-cell { min-width: 0; }
+    .promo-only-filter { margin-top: 8px; }
+}
+.price-modal-content { max-width: 1200px; }
+.table-controls { align-items: center; gap: 12px; }
+@media (max-width: 768px) {
+    .price-table { font-size: 0.72rem; }
+    .price-table th,
+    .price-table td { padding: 5px 4px; }
+    .price-table .promo-main { white-space: normal; }
+    .price-table-note { font-size: 0.75rem; }
+}
+.price-table .th-short { display: none; }
+@media (max-width: 768px) {
+    .price-table .th-long { display: none; }
+    .price-table .th-short { display: inline; }
+    .price-modal-content { padding: 15px 8px; width: 100%; margin: 0 auto; border-radius: 0; max-height: 100vh; max-height: 100dvh; }
+    .price-modal-header { margin: -15px -8px 10px -8px; border-radius: 0; }
+}
+@media (max-width: 768px) {
+    /* some item names are one long "word" (e.g. "מהצומח+פטרוזיליה400ג") */
+    .price-table td:first-child { overflow-wrap: anywhere; }
+}

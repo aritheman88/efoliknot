@@ -315,7 +315,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     ${diffRow(s, 'effective')}
                 </table>
                 ${s.diff.regular !== null ? `
-                <button class="btn popup-price-btn" data-store-code="${escapeHtml(s.code)}">טבלת מחירים (רגילים)</button>` : ''}
+                <button class="btn popup-price-btn" data-store-code="${escapeHtml(s.code)}">טבלת מחירים</button>` : ''}
             </div>`;
     }
 
@@ -588,7 +588,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // Store files hold [[itemcode, price], ...]; item names and national averages
+    // Store files hold [[itemcode, price(, promo)], ...]; item names and national averages
     // live once in data/store_files/items.json (see export_store_files.py). No leading underscore:
     // GitHub Pages (Jekyll) does not publish files whose names start with '_'.
     let itemsDictPromise = null;
@@ -607,9 +607,10 @@ document.addEventListener('DOMContentLoaded', function () {
     function expandStoreFile(data) {
         if (data.prices || !data.items) return data;   // old format
         return loadItemsDict().then(dict => {
-            data.prices = data.items.map(([code, price]) => {
+            // promo (only when cheaper than the shelf price, see store_promos.py):
+            // [price_per_unit, 'DD.MM.YY' end, who, min_qty?, bundle_price?]
+            data.prices = data.items.map(([code, price, promo]) => {
                 const it = dict.items[code] || [];
-                const avg = it[4];
                 return {
                     itemcode: code,
                     itemname: it[0] || null,
@@ -617,24 +618,55 @@ document.addEventListener('DOMContentLoaded', function () {
                     brand: it[2] || null,
                     category: it[3] || null,
                     price: price,
-                    average_price: avg || null,
-                    price_diff_pct: avg ? (price - avg) / avg * 100 : null
+                    promo: promo || null,
+                    effective: promo ? Math.min(price, promo[0]) : price,
+                    avg_regular: it[4] || null,
+                    avg_effective: it[5] || null
                 };
             });
             return data;
         });
     }
 
+    // "2 ב-₪15.90" / "₪7.95", plus who it is for and the end date
+    const PROMO_WHO = { 1: 'מועדון', 2: 'כרטיס אשראי', 3: 'הטבה ללקוחות מסוימים' };
+    function promoText(p) {
+        const [ppu, end, who, qty, bundle] = p;
+        const main = (qty && qty > 1 && Number.isInteger(qty) && bundle)
+            ? `${qty} ב-₪${bundle.toFixed(2)}` : `₪${ppu.toFixed(2)}`;
+        const tags = [];
+        if (PROMO_WHO[who % 10]) tags.push(PROMO_WHO[who % 10]);
+        if (who >= 10) tags.push('קופון');
+        if (end) tags.push(`עד ${end}`);
+        return `<span class="promo-main">${escapeHtml(main)}</span>` +
+               (tags.length ? `<span class="promo-tags">${escapeHtml(tags.join(' · '))}</span>` : '');
+    }
+
+    // Average and difference follow the map's current view (regular / effective).
+    function rowStats(item) {
+        const eff = view === 'effective';
+        const p = eff ? item.effective : item.price;
+        const avg = eff ? item.avg_effective : item.avg_regular;
+        return { p, avg, diff: avg ? (p - avg) / avg * 100 : null };
+    }
+
     // Table state lives here so search/sort listeners are attached only once.
-    const table = { data: null, sortBy: 'name', sortDir: 'asc', search: '' };
+    const table = { data: null, sortBy: 'name', sortDir: 'asc', search: '', promoOnly: false };
     const tableContainer = document.getElementById('price-table-container');
     const searchInput = document.getElementById('price-search');
     const sortButtons = document.querySelectorAll('.sort-btn');
+    const promoOnlyBox = document.getElementById('promo-only-filter');
 
     searchInput.addEventListener('input', function () {
         table.search = this.value;
         if (table.data) renderPriceTable();
     });
+    if (promoOnlyBox) {
+        promoOnlyBox.addEventListener('change', function () {
+            table.promoOnly = this.checked;
+            if (table.data) renderPriceTable();
+        });
+    }
     sortButtons.forEach(button => {
         button.addEventListener('click', function () {
             const sortBy = this.getAttribute('data-sort');
@@ -652,6 +684,12 @@ document.addEventListener('DOMContentLoaded', function () {
         table.data = null;
         table.search = '';
         searchInput.value = '';
+        table.promoOnly = false;
+        if (promoOnlyBox) promoOnlyBox.checked = false;
+        const basis = document.getElementById('price-table-basis');
+        if (basis) basis.textContent = view === 'effective'
+            ? 'הממוצע וההפרש מחושבים לפי מחירים אפקטיביים, כמו בתצוגה שנבחרה במפה.'
+            : 'הממוצע וההפרש מחושבים לפי מחירי מדף רגילים, כמו בתצוגה שנבחרה במפה.';
         tableContainer.innerHTML = '<p class="text-center">טוען נתונים...</p>';
         modal.style.display = 'block';
 
@@ -678,46 +716,54 @@ document.addEventListener('DOMContentLoaded', function () {
     };
 
     function renderPriceTable() {
-        let prices = [...table.data.prices];
+        const all = table.data.prices;
+        let prices = table.promoOnly ? all.filter(item => item.promo) : [...all];
         if (table.search) {
             const term = table.search.toLowerCase();
             prices = prices.filter(item =>
                 ['itemname', 'manufacturer', 'brand', 'category']
                     .some(k => item[k] && item[k].toLowerCase().includes(term)));
         }
+        const stats = new Map(prices.map(item => [item, rowStats(item)]));
         const dir = table.sortDir === 'asc' ? 1 : -1;
         prices.sort((a, b) => {
             switch (table.sortBy) {
                 case 'name':  return dir * (a.itemname || '').localeCompare(b.itemname || '', 'he');
-                case 'price': return dir * ((a.price || 0) - (b.price || 0));
-                case 'diff':  return dir * ((a.price_diff_pct || 0) - (b.price_diff_pct || 0));
+                case 'price': return dir * ((stats.get(a).p || 0) - (stats.get(b).p || 0));
+                case 'diff':  return dir * ((stats.get(a).diff || 0) - (stats.get(b).diff || 0));
                 default:      return 0;
             }
         });
 
         let rows = '';
         if (prices.length === 0) {
-            rows = '<tr><td colspan="7" class="text-center">לא נמצאו מוצרים</td></tr>';
+            rows = '<tr><td colspan="9" class="text-center">לא נמצאו מוצרים</td></tr>';
         } else {
             prices.forEach(item => {
+                const st = stats.get(item);
                 let diffClass = 'price-neutral-cell';
-                if (item.price_diff_pct < -3) diffClass = 'price-lower-cell';
-                else if (item.price_diff_pct > 3) diffClass = 'price-higher-cell';
-                const diff = (item.price_diff_pct === null || item.price_diff_pct === undefined)
-                    ? '-' : formatDiff(item.price_diff_pct).replace('%', '');
+                if (st.diff < -3) diffClass = 'price-lower-cell';
+                else if (st.diff > 3) diffClass = 'price-higher-cell';
+                const diff = st.diff === null ? '-' : formatDiff(st.diff).replace('%', '');
                 rows += `
-                    <tr>
+                    <tr${item.promo ? ' class="has-promo"' : ''}>
                         <td>${escapeHtml(item.itemname || '-')}</td>
                         <td>${escapeHtml(item.manufacturer || '-')}</td>
                         <td>${escapeHtml(item.brand || '-')}</td>
                         <td>${escapeHtml(item.category || '-')}</td>
                         <td>${item.price ? item.price.toFixed(2) : '-'}</td>
-                        <td>${item.average_price ? item.average_price.toFixed(2) : '-'}</td>
+                        <td class="promo-cell">${item.promo ? promoText(item.promo) : ''}</td>
+                        <td class="effective-cell">${item.effective ? item.effective.toFixed(2) : '-'}</td>
+                        <td>${st.avg ? st.avg.toFixed(2) : '-'}</td>
                         <td class="price-diff-cell ${diffClass}"><span class="number-wrapper">${diff}</span></td>
                     </tr>`;
             });
         }
+        const onPromo = all.filter(item => item.promo).length;
+        const n = v => v.toLocaleString('he-IL');
+        const avgLabel = view === 'effective' ? 'ממוצע אפקטיבי (₪)' : 'ממוצע רגיל (₪)';
         tableContainer.innerHTML = `
+            <p class="price-table-count">${n(all.length)} מוצרים, ${n(onPromo)} מהם במבצע${prices.length !== all.length ? ` · מוצגים ${n(prices.length)}` : ''}</p>
             <table class="price-table">
                 <thead>
                     <tr>
@@ -725,9 +771,11 @@ document.addEventListener('DOMContentLoaded', function () {
                         <th>יצרן</th>
                         <th>מותג</th>
                         <th>קטגוריה</th>
-                        <th>מחיר בחנות (₪)</th>
-                        <th>מחיר ממוצע (₪)</th>
-                        <th>הפרש (%)</th>
+                        <th><span class="th-long">מחיר רגיל (₪)</span><span class="th-short">רגיל</span></th>
+                        <th>מבצע</th>
+                        <th><span class="th-long">מחיר אפקטיבי (₪)</span><span class="th-short">אפקטיבי</span></th>
+                        <th>${avgLabel}</th>
+                        <th><span class="th-long">הפרש מהממוצע (%)</span><span class="th-short">הפרש %</span></th>
                     </tr>
                 </thead>
                 <tbody>${rows}</tbody>

@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="css/styles.css?v=2026-12-02c" />
+    <link rel="stylesheet" href="css/styles.css?v=2026-12-02g" />
 </head>
 <body>
 
@@ -155,8 +155,9 @@
                     <button class="sort-btn" data-sort="price">מיון לפי מחיר</button>
                     <button class="sort-btn" data-sort="diff">מיון לפי הפרש</button>
                 </div>
+                <label class="promo-only-filter"><input type="checkbox" id="promo-only-filter"> רק מוצרים במבצע</label>
             </div>
-            <p class="price-table-note">מחירי מדף רגילים (ללא מבצעים) של המוצרים הנפוצים בסניף.</p>
+            <p class="price-table-note">המוצרים הנפוצים בסניף. <b>מחיר אפקטיבי</b>: מחיר המבצע הזול ביותר שפעיל ביום הדגימה, אם הוא נמוך ממחיר המדף (כולל מבצעי מועדון, כרטיס אשראי וקופונים); במבצע כמות, המחיר ליחידה. <span id="price-table-basis"></span></p>
             <div id="price-table-container" class="price-table-container"></div>
         </div>
     </div>
@@ -186,7 +187,7 @@
     <!-- MarkerCluster JS -->
     <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
     <!-- Custom JS -->
-    <script src="js/map.js?v=2026-12-02b"></script>
+    <script src="js/map.js?v=2026-12-02d"></script>
 
     <!-- Password Protection Script -->
     <script>
