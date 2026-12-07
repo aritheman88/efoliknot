@@ -261,7 +261,7 @@
         "address": "קינג גורג 99",
         "city": "תל אביב יפו",
         "zipcode": 6433831.0,
-        "average_price_diff": 8.600326195577901,
+        "average_price_diff": 8.600326195577898,
         "popular_item_count": 4631
       }
     },
@@ -613,7 +613,7 @@
         "address": "סוקולוב 10",
         "city": "הרצליה",
         "zipcode": 4649713.0,
-        "average_price_diff": 8.699299333816302,
+        "average_price_diff": 8.699299333816318,
         "popular_item_count": 5057
       }
     },
@@ -1229,7 +1229,7 @@
         "address": "אילנות 2 חיפה",
         "city": "חיפה",
         "zipcode": 3432404.0,
-        "average_price_diff": 8.925160056558934,
+        "average_price_diff": 8.925160056558944,
         "popular_item_count": 4633
       }
     },
@@ -1339,7 +1339,7 @@
         "address": "שלבים 26",
         "city": "תל אביב יפו",
         "zipcode": null,
-        "average_price_diff": -3.3229846213305945,
+        "average_price_diff": -3.3229846213305976,
         "popular_item_count": 6078
       }
     },
@@ -1691,7 +1691,7 @@
         "address": "בר כוכבא 63",
         "city": "פתח תקווה",
         "zipcode": 4922055.0,
-        "average_price_diff": -2.946681928485748,
+        "average_price_diff": -2.946681928485746,
         "popular_item_count": 7992
       }
     },
@@ -2351,7 +2351,7 @@
         "address": "סינמה סיטי באר שבע",
         "city": "באר שבע",
         "zipcode": 3541416.0,
-        "average_price_diff": -5.829495483242878,
+        "average_price_diff": -5.829495483242838,
         "popular_item_count": 11510
       }
     },
@@ -2549,7 +2549,7 @@
         "address": "טשרניחובסקי 4",
         "city": "קרית שמונה",
         "zipcode": 1103131.0,
-        "average_price_diff": -6.471628273674231,
+        "average_price_diff": -6.471628273674254,
         "popular_item_count": 9232
       }
     },
@@ -2989,7 +2989,7 @@
         "address": "ניסים אלוני",
         "city": "תל אביב יפו",
         "zipcode": 6291924.0,
-        "average_price_diff": 8.956356941683499,
+        "average_price_diff": 8.9563569416835,
         "popular_item_count": 9041
       }
     },
@@ -3209,7 +3209,7 @@
         "address": "אלכסנדר ינאי 3  חיפה",
         "city": "חיפה",
         "zipcode": 3481603.0,
-        "average_price_diff": 8.039379348338041,
+        "average_price_diff": 8.039379348338018,
         "popular_item_count": 5845
       }
     },
@@ -3847,7 +3847,7 @@
         "address": "בית\"ר פינת ינובסקי",
         "city": "ירושלים",
         "zipcode": 9338603.0,
-        "average_price_diff": -1.524077560145843,
+        "average_price_diff": -1.5240775601458505,
         "popular_item_count": 9552
       }
     },
@@ -4265,7 +4265,7 @@
         "address": "134 שדרות הנשיא",
         "city": "חיפה",
         "zipcode": 3464502.0,
-        "average_price_diff": -1.5870847382539244,
+        "average_price_diff": -1.5870847382539226,
         "popular_item_count": 9023
       }
     },
@@ -4311,50 +4311,6 @@
         "zipcode": 3385401.0,
         "average_price_diff": 8.39646398115799,
         "popular_item_count": 4642
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          34.9044103,
-          32.1862357
-        ]
-      },
-      "properties": {
-        "store_code": "car_471",
-        "store_name": "קרפור אונליין   כפר סבא @ קרפור (5304)",
-        "chainname": "קרפור",
-        "subchainname": "קרפור",
-        "storeid": 471.0,
-        "address": "https://www.carrefour.co.il",
-        "city": "כפר סבא",
-        "zipcode": null,
-        "average_price_diff": -1.3648500037716957,
-        "popular_item_count": 9704
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          34.89124840690674,
-          32.17352634870429
-        ]
-      },
-      "properties": {
-        "store_code": "car_473",
-        "store_name": "כפר סבא @ קוויק",
-        "chainname": "קרפור",
-        "subchainname": "קרפור",
-        "storeid": 473.0,
-        "address": "https://www.quik.co.il",
-        "city": "כפר סבא",
-        "zipcode": null,
-        "average_price_diff": 9.017175649093952,
-        "popular_item_count": 5134
       }
     },
     {
@@ -4551,7 +4507,7 @@
         "address": "57 הנשיא",
         "city": "קרית אונו",
         "zipcode": 5557057.0,
-        "average_price_diff": 8.986074469993211,
+        "average_price_diff": 8.98607446999323,
         "popular_item_count": 4612
       }
     },
@@ -4925,7 +4881,7 @@
         "address": " חנקין 95 חולון",
         "city": "חולון",
         "zipcode": null,
-        "average_price_diff": 4.147672742758347,
+        "average_price_diff": 4.1476727427583455,
         "popular_item_count": 18084
       }
     },
@@ -5057,7 +5013,7 @@
         "address": " הדקלים 102 פרדס חנה",
         "city": "פרדס חנה כרכור",
         "zipcode": null,
-        "average_price_diff": 3.141656715993275,
+        "average_price_diff": 3.141656715993288,
         "popular_item_count": 22644
       }
     },
@@ -5233,7 +5189,7 @@
         "address": " חנקין 95 חולון",
         "city": "חולון",
         "zipcode": null,
-        "average_price_diff": 0.10319186067955946,
+        "average_price_diff": 0.10319186067955913,
         "popular_item_count": 21277
       }
     },
@@ -5321,7 +5277,7 @@
         "address": " סוקולוב 3 חולון",
         "city": "חולון",
         "zipcode": null,
-        "average_price_diff": 3.1255006955440052,
+        "average_price_diff": 3.1255006955440026,
         "popular_item_count": 21774
       }
     },
@@ -6003,7 +5959,7 @@
         "address": "שדרות ההסתדרות",
         "city": "חיפה",
         "zipcode": 0.0,
-        "average_price_diff": -4.803876373083701,
+        "average_price_diff": -4.8038763730837,
         "popular_item_count": 13178
       }
     },
@@ -6113,7 +6069,7 @@
         "address": "רח'אשר ברש הרצליה",
         "city": "הרצליה",
         "zipcode": null,
-        "average_price_diff": 15.818561839639987,
+        "average_price_diff": 15.818561839639914,
         "popular_item_count": 7322
       }
     },
@@ -6509,7 +6465,7 @@
         "address": "קרן היסוד 62 קרית ביאליק",
         "city": "קרית ביאליק",
         "zipcode": null,
-        "average_price_diff": 10.534189152995221,
+        "average_price_diff": 10.534189152995227,
         "popular_item_count": 9891
       }
     },
@@ -6707,7 +6663,7 @@
         "address": "לנדאו 7",
         "city": "רמת גן",
         "zipcode": null,
-        "average_price_diff": 16.1077514511475,
+        "average_price_diff": 16.107751451147532,
         "popular_item_count": 10347
       }
     },
@@ -7059,7 +7015,7 @@
         "address": "דרך הים 1 , רחובות",
         "city": "רחובות",
         "zipcode": 7638701.0,
-        "average_price_diff": -2.9221237861744704,
+        "average_price_diff": -2.922123786174494,
         "popular_item_count": 12837
       }
     },
@@ -7213,7 +7169,7 @@
         "address": "הרקון 2 , הוד השרון , ישראל",
         "city": "הוד השרון",
         "zipcode": 4524102.0,
-        "average_price_diff": -4.058177394215561,
+        "average_price_diff": -4.058177394215555,
         "popular_item_count": 523
       }
     },
@@ -7609,7 +7565,7 @@
         "address": "מרכז קניות נטו גבעת ברנר",
         "city": "גבעת ברנר",
         "zipcode": 6094800.0,
-        "average_price_diff": -2.560756489437049,
+        "average_price_diff": -2.560756489437026,
         "popular_item_count": 13437
       }
     },
@@ -7741,7 +7697,7 @@
         "address": "האומן 3",
         "city": "עפולה",
         "zipcode": 1871303.0,
-        "average_price_diff": -2.568450672395342,
+        "average_price_diff": -2.568450672395372,
         "popular_item_count": 13495
       }
     },
@@ -8027,7 +7983,7 @@
         "address": "קישון  32 0",
         "city": "באר שבע",
         "zipcode": 8413301.0,
-        "average_price_diff": 1.4092292228353671,
+        "average_price_diff": 1.4092292228353636,
         "popular_item_count": 6880
       }
     },
@@ -8291,7 +8247,7 @@
         "address": "דרך יצחק רבין 0",
         "city": "בסמת טבעון",
         "zipcode": 360080.0,
-        "average_price_diff": 0.15508394545667809,
+        "average_price_diff": 0.15508394545667814,
         "popular_item_count": 4379
       }
     },
@@ -8555,7 +8511,7 @@
         "address": "האמוראים 14",
         "city": "בית שמש",
         "zipcode": null,
-        "average_price_diff": -10.16939168974289,
+        "average_price_diff": -10.169391689742906,
         "popular_item_count": 3280
       }
     },
@@ -9545,7 +9501,7 @@
         "address": " ",
         "city": "נוף הגליל",
         "zipcode": null,
-        "average_price_diff": -4.883979244859478,
+        "average_price_diff": -4.883979244859464,
         "popular_item_count": 13080
       }
     },
@@ -9633,7 +9589,7 @@
         "address": "ההשראה 2",
         "city": "שלומי",
         "zipcode": null,
-        "average_price_diff": -3.540041051703191,
+        "average_price_diff": -3.540041051703172,
         "popular_item_count": 10516
       }
     },
@@ -9875,7 +9831,7 @@
         "address": "האורגים http://ww 1",
         "city": "באר שבע",
         "zipcode": null,
-        "average_price_diff": -4.292718491395855,
+        "average_price_diff": -4.292718491395863,
         "popular_item_count": 14467
       }
     },
@@ -10007,7 +9963,7 @@
         "address": "צה\"ל 1",
         "city": "קרית מלאכי",
         "zipcode": null,
-        "average_price_diff": -2.5791860332134293,
+        "average_price_diff": -2.579186033213432,
         "popular_item_count": 10011
       }
     },
@@ -10491,7 +10447,7 @@
         "address": "מאיר גרשון פ.יוסף 3/1",
         "city": "ירושלים",
         "zipcode": null,
-        "average_price_diff": 1.2600887220253163,
+        "average_price_diff": 1.260088722025318,
         "popular_item_count": 10450
       }
     },
@@ -10733,7 +10689,7 @@
         "address": "דב גור 27",
         "city": "אשדוד",
         "zipcode": null,
-        "average_price_diff": 1.6600447254866582,
+        "average_price_diff": 1.660044725486661,
         "popular_item_count": 7713
       }
     },
@@ -11701,7 +11657,7 @@
         "address": "האדמור מבעלזא 5 5",
         "city": "נוף הגליל",
         "zipcode": 1709416.0,
-        "average_price_diff": -0.06890673305011656,
+        "average_price_diff": -0.06890673305011664,
         "popular_item_count": 5994
       }
     },
@@ -12295,7 +12251,7 @@
         "address": "מבצע לטיני 37",
         "city": "רחובות",
         "zipcode": 7657107.0,
-        "average_price_diff": -2.820767227291016,
+        "average_price_diff": -2.8207672272910136,
         "popular_item_count": 5280
       }
     },
@@ -12713,7 +12669,7 @@
         "address": "חתם סופר 19",
         "city": "בני ברק",
         "zipcode": 5131125.0,
-        "average_price_diff": -0.7030776881430381,
+        "average_price_diff": -0.7030776881430385,
         "popular_item_count": 2876
       }
     },
@@ -12911,7 +12867,7 @@
         "address": "שדרות רוטשילד",
         "city": "קרית מלאכי",
         "zipcode": 0.0,
-        "average_price_diff": -0.9576742246421557,
+        "average_price_diff": -0.9576742246421581,
         "popular_item_count": 5548
       }
     },
@@ -13109,7 +13065,7 @@
         "address": "בן ציון גליס 30",
         "city": "פתח תקווה",
         "zipcode": 4927930.0,
-        "average_price_diff": -10.704170619650062,
+        "average_price_diff": -10.704170619650077,
         "popular_item_count": 6147
       }
     },
@@ -13593,7 +13549,7 @@
         "address": "יצחק רבין 11",
         "city": "חדרה",
         "zipcode": 3824911.0,
-        "average_price_diff": -6.8774292570324755,
+        "average_price_diff": -6.87742925703247,
         "popular_item_count": 13280
       }
     },
@@ -13769,7 +13725,7 @@
         "address": "הפרסה 3",
         "city": "ירושלים",
         "zipcode": 0.0,
-        "average_price_diff": -8.260258292155974,
+        "average_price_diff": -8.260258292155992,
         "popular_item_count": 14358
       }
     },
@@ -13901,7 +13857,7 @@
         "address": "יהושוע חנקין 14",
         "city": "עפולה",
         "zipcode": 0.0,
-        "average_price_diff": -8.544518818076345,
+        "average_price_diff": -8.544518818076321,
         "popular_item_count": 13638
       }
     },
@@ -14297,7 +14253,7 @@
         "address": "היוצרים א.ת צפוני",
         "city": "נהריה",
         "zipcode": 0.0,
-        "average_price_diff": -8.315839995601666,
+        "average_price_diff": -8.315839995601628,
         "popular_item_count": 14120
       }
     },
@@ -14539,7 +14495,7 @@
         "address": "השלום 1",
         "city": "חדרה",
         "zipcode": 3846201.0,
-        "average_price_diff": -8.227409413793067,
+        "average_price_diff": -8.227409413793072,
         "popular_item_count": 14408
       }
     },
@@ -14693,7 +14649,7 @@
         "address": "דרך הדרום 3 מרכז ביג",
         "city": "קרית גת",
         "zipcode": 0.0,
-        "average_price_diff": -8.356045129588347,
+        "average_price_diff": -8.356045129588336,
         "popular_item_count": 13099
       }
     },
@@ -15243,7 +15199,7 @@
         "address": "בן גוריון 182",
         "city": "גבעתיים",
         "zipcode": 0.0,
-        "average_price_diff": 1.8871197629253886,
+        "average_price_diff": 1.8871197629253893,
         "popular_item_count": 7887
       }
     },
@@ -16035,7 +15991,7 @@
         "address": "מושב בר גיורה 0",
         "city": "בר גיורא",
         "zipcode": 0.0,
-        "average_price_diff": 0.5381018051636035,
+        "average_price_diff": 0.5381018051636025,
         "popular_item_count": 880
       }
     },
@@ -16189,7 +16145,7 @@
         "address": "עמק האלה 80",
         "city": "מודיעין מכבים רעות",
         "zipcode": 0.0,
-        "average_price_diff": -2.2993557977889427,
+        "average_price_diff": -2.2993557977889454,
         "popular_item_count": 6039
       }
     },
@@ -18675,7 +18631,7 @@
         "address": "בורלא 1 שכ.ניות",
         "city": "ירושלים",
         "zipcode": 9371401.0,
-        "average_price_diff": 5.79324805966468,
+        "average_price_diff": 5.793248059664676,
         "popular_item_count": 6337
       }
     },
@@ -18873,7 +18829,7 @@
         "address": "אורגים פינת ב.ג",
         "city": "באר שבע",
         "zipcode": 84105.0,
-        "average_price_diff": -1.9475455424129675,
+        "average_price_diff": -1.9475455424129655,
         "popular_item_count": 8215
       }
     },
@@ -19577,7 +19533,7 @@
         "address": "גבעת טל",
         "city": "ראש העין",
         "zipcode": 4857301.0,
-        "average_price_diff": 5.920310354943,
+        "average_price_diff": 5.920310354943002,
         "popular_item_count": 7710
       }
     },
@@ -20237,7 +20193,7 @@
         "address": "המנוף 7",
         "city": "ערד",
         "zipcode": 8909460.0,
-        "average_price_diff": -2.0490921963946227,
+        "average_price_diff": -2.049092196394618,
         "popular_item_count": 7989
       }
     },
@@ -20523,7 +20479,7 @@
         "address": "לואיס ברנדס 3",
         "city": "ירושלים",
         "zipcode": null,
-        "average_price_diff": -11.759082217227139,
+        "average_price_diff": -11.759082217227165,
         "popular_item_count": 7761
       }
     },
@@ -20875,7 +20831,7 @@
         "address": "אלטלף 4 א.ת יהוד",
         "city": "יהוד מונוסון",
         "zipcode": 5621604.0,
-        "average_price_diff": -2.49794894563027,
+        "average_price_diff": -2.497948945630263,
         "popular_item_count": 8868
       }
     },
@@ -21161,7 +21117,7 @@
         "address": "נווה דקלים 44",
         "city": "ראשון לציון",
         "zipcode": null,
-        "average_price_diff": 9.772814018006276,
+        "average_price_diff": 9.77281401800626,
         "popular_item_count": 2770
       }
     },
@@ -21821,7 +21777,7 @@
         "address": "הרב מסעוד אשר20א",
         "city": "פתח תקווה",
         "zipcode": 4900519.0,
-        "average_price_diff": -2.5202426466970844,
+        "average_price_diff": -2.5202426466970898,
         "popular_item_count": 9121
       }
     },
@@ -22173,7 +22129,7 @@
         "address": "שלמה המלך   12",
         "city": "בני ברק",
         "zipcode": 5155205.0,
-        "average_price_diff": -8.333114466278026,
+        "average_price_diff": -8.333114466278037,
         "popular_item_count": 6674
       }
     },
@@ -22833,7 +22789,7 @@
         "address": "העמקים 1",
         "city": "טבריה",
         "zipcode": 1420401.0,
-        "average_price_diff": -1.9670255361570106,
+        "average_price_diff": -1.967025536157013,
         "popular_item_count": 8318
       }
     },
@@ -22855,7 +22811,7 @@
         "address": "זריצקי 4",
         "city": "תל אביב יפו",
         "zipcode": null,
-        "average_price_diff": 9.811362541109549,
+        "average_price_diff": 9.811362541109547,
         "popular_item_count": 4567
       }
     },
@@ -22921,7 +22877,7 @@
         "address": "בזק 1 פינת ברקן",
         "city": "ראש העין",
         "zipcode": 4863016.0,
-        "average_price_diff": 5.773648576984862,
+        "average_price_diff": 5.77364857698485,
         "popular_item_count": 6123
       }
     },
@@ -24373,7 +24329,7 @@
         "address": "עמק האלה 2",
         "city": "אשקלון",
         "zipcode": 7888945.0,
-        "average_price_diff": 9.627138883596418,
+        "average_price_diff": 9.627138883596414,
         "popular_item_count": 2253
       }
     },
@@ -25033,7 +24989,7 @@
         "address": "דרך הדרום 13",
         "city": "קרית גת",
         "zipcode": 82021.0,
-        "average_price_diff": -0.47251154752624946,
+        "average_price_diff": -0.4725115475262509,
         "popular_item_count": 5491
       }
     },
@@ -25429,7 +25385,7 @@
         "address": "ילדי טהרן 7",
         "city": "ראשון לציון",
         "zipcode": 7565843.0,
-        "average_price_diff": -2.4311069408802384,
+        "average_price_diff": -2.431106940880243,
         "popular_item_count": 16156
       }
     },
@@ -25605,7 +25561,7 @@
         "address": "חרושת 10, מתחם חוצות המפרץ;\n",
         "city": "קריות",
         "zipcode": 2620114.0,
-        "average_price_diff": 4.475917485182656,
+        "average_price_diff": 4.475917485182662,
         "popular_item_count": 16367
       }
     },
@@ -25715,7 +25671,7 @@
         "address": "דבורה הנביאה 122",
         "city": "תל אביב יפו",
         "zipcode": 6944019.0,
-        "average_price_diff": 5.007952477954565,
+        "average_price_diff": 5.007952477954544,
         "popular_item_count": 19081
       }
     },
@@ -26067,7 +26023,7 @@
         "address": "סירקין 13",
         "city": "גבעתיים",
         "zipcode": 5325007.0,
-        "average_price_diff": 11.917431622319613,
+        "average_price_diff": 11.917431622319608,
         "popular_item_count": 6542
       }
     },
@@ -26353,7 +26309,7 @@
         "address": "דרך שיבא 16",
         "city": "רמת אפעל",
         "zipcode": 0.0,
-        "average_price_diff": 12.070629197044754,
+        "average_price_diff": 12.070629197044763,
         "popular_item_count": 6137
       }
     },
@@ -26639,7 +26595,7 @@
         "address": "הארבעה 6",
         "city": "תל אביב יפו",
         "zipcode": 6473906.0,
-        "average_price_diff": -1.29334080468573,
+        "average_price_diff": -1.293340804685734,
         "popular_item_count": 8103
       }
     },
@@ -26881,7 +26837,7 @@
         "address": "הכרמל 20",
         "city": "גני תקווה",
         "zipcode": 5591620.0,
-        "average_price_diff": -1.3163964287934489,
+        "average_price_diff": -1.3163964287934535,
         "popular_item_count": 9454
       }
     },
@@ -27277,7 +27233,7 @@
         "address": "זבוטינסקי 8",
         "city": "קרית מלאכי",
         "zipcode": 8305115.0,
-        "average_price_diff": -1.0636598448467758,
+        "average_price_diff": -1.0636598448467787,
         "popular_item_count": 7585
       }
     },
@@ -27519,7 +27475,7 @@
         "address": "דרך איילון 20",
         "city": "צור יצחק",
         "zipcode": 4580800.0,
-        "average_price_diff": -1.485358543004718,
+        "average_price_diff": -1.4853585430047214,
         "popular_item_count": 8531
       }
     },
@@ -27915,7 +27871,7 @@
         "address": "בעלי המלאכה 5",
         "city": "נתיבות",
         "zipcode": 8776202.0,
-        "average_price_diff": -1.5235688450853755,
+        "average_price_diff": -1.5235688450853722,
         "popular_item_count": 9799
       }
     },
@@ -28069,7 +28025,7 @@
         "address": "זבוטינסקי 27, סטאר סנטר",
         "city": "אשדוד",
         "zipcode": 0.0,
-        "average_price_diff": -8.585733277784003,
+        "average_price_diff": -8.585733277783996,
         "popular_item_count": 11268
       }
     },
@@ -28245,7 +28201,7 @@
         "address": "המלאכות 101",
         "city": "מודיעין מכבים רעות",
         "zipcode": 0.0,
-        "average_price_diff": -8.604903228020556,
+        "average_price_diff": -8.604903228020566,
         "popular_item_count": 11432
       }
     },
@@ -28575,7 +28531,7 @@
         "address": "דרך בן צבי 112",
         "city": "תל אביב יפו",
         "zipcode": 0.0,
-        "average_price_diff": -8.695040208353886,
+        "average_price_diff": -8.695040208353852,
         "popular_item_count": 11042
       }
     },
@@ -28751,7 +28707,7 @@
         "address": "דרך חברון 48",
         "city": "באר שבע",
         "zipcode": 0.0,
-        "average_price_diff": -8.84460766241362,
+        "average_price_diff": -8.84460766241364,
         "popular_item_count": 10912
       }
     },
@@ -29499,7 +29455,7 @@
         "address": "המייסדים 61",
         "city": "אבן יהודה",
         "zipcode": null,
-        "average_price_diff": 16.158806259741237,
+        "average_price_diff": 16.15880625974119,
         "popular_item_count": 6820
       }
     },
@@ -29829,7 +29785,7 @@
         "address": "יפו 113",
         "city": "ירושלים",
         "zipcode": null,
-        "average_price_diff": -3.4531998859363764,
+        "average_price_diff": -3.453199885936381,
         "popular_item_count": 4835
       }
     },

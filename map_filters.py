@@ -7,9 +7,18 @@ not supermarkets and stay off the map.
 EXCLUDED_CHAINS = ['סופר פארם', 'Yellow', 'דור אלון', 'גוד פארם']
 EXCLUDED_SUBCHAINS = ['Be', 'אונליין']
 EXCLUDED_CITIES = ['unknown']
-# Online order-picking stores (Tiv Taam "ליקוט ..."): not a shop a visitor can walk into.
+# Online-only stores (Tiv Taam "ליקוט ..." picking stores, "... אונליין ...", or a website as the
+# address, e.g. Carrefour online / Quik): not a shop a visitor can walk into.
 # Applied to the store markers only; the item averages are unchanged.
-EXCLUDED_STORENAME_LIKE = '%ליקוט%'
+# Not '@': Netiv HaHesed and Bar-Kol put it in the names of physical stores.
+EXCLUDED_STORENAME_LIKE = ['%ליקוט%', '%אונליין%']
+EXCLUDED_ADDRESS_LIKE = ['http%']
+
+
+def is_online_store(storename, address):
+    """Python twin of the two LIKE lists, for scripts that filter in pandas."""
+    name, addr = storename or '', (address or '').strip()
+    return 'ליקוט' in name or 'אונליין' in name or addr.startswith('http')
 
 
 def sql_list(values):

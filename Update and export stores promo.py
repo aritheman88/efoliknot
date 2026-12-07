@@ -28,7 +28,7 @@ from pathlib import Path
 from datetime import datetime
 import warnings
 from config import pg_config
-from map_filters import EXCLUDED_CHAINS, EXCLUDED_SUBCHAINS, EXCLUDED_CITIES, EXCLUDED_STORENAME_LIKE, sql_list
+from map_filters import EXCLUDED_CHAINS, EXCLUDED_SUBCHAINS, EXCLUDED_CITIES, EXCLUDED_STORENAME_LIKE, EXCLUDED_ADDRESS_LIKE, sql_list
 
 warnings.filterwarnings('ignore')
 
@@ -114,7 +114,8 @@ def build_view_sql(upload_date):
             AND s.chainname NOT IN ({chains_in})
             AND s.subchainname NOT IN ({subchains_in})
             AND s.city NOT IN ({cities_in})
-            AND s.storename NOT LIKE {sql_list([EXCLUDED_STORENAME_LIKE])}
+            AND {' AND '.join('s.storename NOT LIKE ' + sql_list([p]) for p in EXCLUDED_STORENAME_LIKE)}
+            AND {' AND '.join("TRIM(COALESCE(s.address, '')) NOT LIKE " + sql_list([p]) for p in EXCLUDED_ADDRESS_LIKE)}
     )
     SELECT
         store_code,

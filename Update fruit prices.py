@@ -44,6 +44,7 @@ import pandas as pd
 import psycopg2
 
 from config import pg_config
+from map_filters import is_online_store
 
 RAW_DIR = r"C:\Users\Ariel\OneDrive - Lobby 99\Desktop\Kimonaim"
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fruit', 'data')
@@ -160,7 +161,7 @@ def build(date):
     conn.close()
 
     stores = stores[~stores.subchainname.isin(EXCLUDED_SUBCHAINS) & (stores.city != 'unknown')
-                    & ~stores.storename.fillna('').str.contains('ליקוט')   # online picking stores
+                    & ~stores.apply(lambda s: is_online_store(s.storename, s.address), axis=1)   # online-only stores
                     & ~stores.city.fillna('').str.contains('אילת') & stores.latitude.notna()]
     p = prices.merge(stores).merge(names, on=['chainname', 'itemcode'])
     p['packprice'] = p.itemprice.astype(float).round(2)
