@@ -28,7 +28,7 @@ from config import pg_config
 warnings.filterwarnings('ignore')
 
 # Default filters
-from map_filters import EXCLUDED_CHAINS, EXCLUDED_SUBCHAINS, EXCLUDED_CITIES
+from map_filters import EXCLUDED_CHAINS, EXCLUDED_SUBCHAINS, EXCLUDED_CITIES, EXCLUDED_STORENAME_LIKE
 DEFAULT_EXCLUDED_CHAINS = EXCLUDED_CHAINS
 DEFAULT_EXCLUDED_SUBCHAINS = EXCLUDED_SUBCHAINS
 DEFAULT_EXCLUDED_CITIES = EXCLUDED_CITIES
@@ -90,6 +90,10 @@ def create_view_sql(upload_date,excluded_chains,excluded_subchains,excluded_citi
             params.append(city)
             city_placeholders.append('%s')
         where_conditions.append(f"s.city NOT IN ({','.join(city_placeholders)})")
+
+    # online picking stores (always, like the chain filter in the promo view)
+    params.append(EXCLUDED_STORENAME_LIKE)
+    where_conditions.append("s.storename NOT LIKE %s")
 
     where_clause = " AND ".join(where_conditions)
 

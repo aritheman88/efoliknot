@@ -160,6 +160,7 @@ def build(date):
     conn.close()
 
     stores = stores[~stores.subchainname.isin(EXCLUDED_SUBCHAINS) & (stores.city != 'unknown')
+                    & ~stores.storename.fillna('').str.contains('ליקוט')   # online picking stores
                     & ~stores.city.fillna('').str.contains('אילת') & stores.latitude.notna()]
     p = prices.merge(stores).merge(names, on=['chainname', 'itemcode'])
     p['packprice'] = p.itemprice.astype(float).round(2)

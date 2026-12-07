@@ -7,6 +7,9 @@ not supermarkets and stay off the map.
 EXCLUDED_CHAINS = ['סופר פארם', 'Yellow', 'דור אלון', 'גוד פארם']
 EXCLUDED_SUBCHAINS = ['Be', 'אונליין']
 EXCLUDED_CITIES = ['unknown']
+# Online order-picking stores (Tiv Taam "ליקוט ..."): not a shop a visitor can walk into.
+# Applied to the store markers only; the item averages are unchanged.
+EXCLUDED_STORENAME_LIKE = '%ליקוט%'
 
 
 def sql_list(values):
