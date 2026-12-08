@@ -609,7 +609,9 @@ document.addEventListener('DOMContentLoaded', function () {
         return loadItemsDict().then(dict => {
             // promo (only when cheaper than the shelf price, see store_promos.py):
             // [price_per_unit, 'DD.MM.YY' end, who, min_qty?, bundle_price?]
-            data.prices = data.items.map(([code, price, promo]) => {
+            // multi-date files (update_multi_sample.py) may add a 4th value: the mean effective
+            // price over the sample dates, when the promo was not active on every date
+            data.prices = data.items.map(([code, price, promo, eff]) => {
                 const it = dict.items[code] || [];
                 return {
                     itemcode: code,
@@ -619,7 +621,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     category: it[3] || null,
                     price: price,
                     promo: promo || null,
-                    effective: promo ? Math.min(price, promo[0]) : price,
+                    effective: eff != null ? eff : (promo ? Math.min(price, promo[0]) : price),
                     avg_regular: it[4] || null,
                     avg_effective: it[5] || null
                 };
