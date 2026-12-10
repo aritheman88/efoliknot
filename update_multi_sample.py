@@ -12,10 +12,16 @@ Method (agreed 2026-12-07), per map universe:
   store-item price      = mean of its day prices over the sample dates, kept only if the store
                           listed the item on at least --min-days of the dates
   popular item          = kept store-items exist in more than --min-stores stores
-  item average          = mean over stores of the store-item prices
-  store score           = mean % gap of the store's popular items from the item average
+  store score (--method cpd, default from 2026-12-10)
+                        = weighted store-product dummy (CPD) regression on log prices, item weights
+                          from CBS CPI weights by category; see price_index.py and the methodology note
+                          (kimonaim repo: analysis/efoliknot_methodology/cpd/). Score = % above/below
+                          the average store, like-for-like. Item reference price = exp(item effect),
+                          the item's price at the average store (shown as the item's average on the site).
+  store score (--method mean, the map until 2026-12)
+                        = mean % gap of the store's popular items from the item's mean over stores
                           (regular and effective separately)
-With a single date and --min-days 1 this reproduces the single-date scripts.
+With a single date, --min-days 1 and --method mean this reproduces the single-date scripts.
 
 Universes:
   main  = map_filters (no drugstores / Yellow / Dor Alon, no Be / online subchains, city known);
@@ -49,6 +55,7 @@ from map_filters import (EXCLUDED_CHAINS, EXCLUDED_SUBCHAINS, EXCLUDED_CITIES,
                          EXCLUDED_STORENAME_LIKE, EXCLUDED_ADDRESS_LIKE, is_online_store)
 from store_promos import best_promos, encode
 from csv_to_geojson import csv_to_geojson
+from price_index import item_weights, cpd_scores
 
 HERE = Path(__file__).parent
 STORE_COLS = ['store_code', 'store_name', 'chainname', 'subchainname', 'storeid',
@@ -101,15 +108,28 @@ def fetch_copy(cur, sql, params):
     return pd.read_csv(buf, dtype={'store_code': 'category'})
 
 
-def score(p):
-    """Item averages, per-row % gaps and store scores (regular + effective)."""
+def score(p, names, method='cpd'):
+    """Item reference prices, per-row % gaps and store scores (regular + effective)."""
     avg = p.groupby('itemcode').agg(avg_regular=('price', 'mean'), avg_effective=('effective', 'mean'))
+    if method == 'cpd':
+        w = item_weights(names[names.itemcode.isin(p.itemcode)])
+        s, ref, iters = cpd_scores(p, w.w)
+        print(f'  CPD: {int((w.w > 0).sum()):,} scored items ({int((w.cbs_w > 0).sum()):,} with CBS weights, '
+              f'{int(w.cbs_w.isna().sum()):,} at the average weight, {int((w.cbs_w == 0).sum()):,} tobacco left out); '
+              f'iterations {iters}')
+        # reference price = price at the average store; items left out of the score keep the plain mean
+        avg['avg_regular'] = ref.price.reindex(avg.index).fillna(avg.avg_regular)
+        avg['avg_effective'] = ref.effective.reindex(avg.index).fillna(avg.avg_effective)
     p = p.join(avg, on='itemcode')
     p['d_regular'] = (p.price - p.avg_regular) / p.avg_regular * 100
     p['d_effective'] = (p.effective - p.avg_effective) / p.avg_effective * 100
-    s = p.groupby('store_code', observed=True).agg(regular=('d_regular', 'mean'),
-                                                   effective=('d_effective', 'mean'),
-                                                   popular_item_count=('itemcode', 'size'))
+    if method == 'cpd':
+        s = s.rename(columns={'price': 'regular'})[['regular', 'effective']]
+        s['popular_item_count'] = p.groupby(p.store_code.astype(str), observed=True).size()
+    else:
+        s = p.groupby('store_code', observed=True).agg(regular=('d_regular', 'mean'),
+                                                       effective=('d_effective', 'mean'),
+                                                       popular_item_count=('itemcode', 'size'))
     s.index = s.index.astype(str)
     return p, avg, s
 
@@ -194,7 +214,7 @@ def build_main(cur, dates, label, a, out):
     print(f'  {len(p):,} store-items, {p.itemcode.nunique():,} popular items, {p.store_code.nunique():,} stores '
           f'({time.time() - t0:.0f}s)')
     print('  days per kept store-item:', p.n_days.value_counts().sort_index().to_dict())
-    p, avg, s = score(p)
+    p, avg, s = score(p, names, a.method)
 
     st = stores.merge(s, left_on='store_code', right_index=True)
     markers = st[~st.apply(lambda r: is_online_store(r.store_name, r.address), axis=1)]
@@ -249,7 +269,7 @@ def build_pharm(cur, dates, label, a, out):
     p = p[p.itemcode.isin(names.itemcode)]
     print(f'  {len(p):,} store-items, {p.itemcode.nunique():,} popular items, {p.store_code.nunique():,} stores '
           f'({time.time() - t0:.0f}s)')
-    p, avg, s = score(p)
+    p, avg, s = score(p, names, a.method)
 
     st = stores.merge(s, left_on='store_code', right_index=True)
     st.loc[st.subchainname == BE_SUBCHAIN, 'chainname'] = BE_LABEL
@@ -286,6 +306,8 @@ def main():
     ap.add_argument('--min-days', type=int, default=2)
     ap.add_argument('--min-stores', type=int, default=10)
     ap.add_argument('--only', choices=['main', 'pharm'])
+    ap.add_argument('--method', choices=['cpd', 'mean'], default='cpd',
+                    help='store score: cpd (weighted CPD, default) or mean (the map until 2026-12)')
     ap.add_argument('--out-main', default=str(HERE / 'data'))
     ap.add_argument('--out-pharm', default=str(HERE / 'pharm' / 'data'))
     a = ap.parse_args()
