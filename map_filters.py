@@ -17,7 +17,9 @@ EXCLUDED_ADDRESS_LIKE = ['http%']
 
 def is_online_store(storename, address):
     """Python twin of the two LIKE lists, for scripts that filter in pandas."""
-    name, addr = storename or '', (address or '').strip()
+    # pandas passes NaN (a float) for a missing name or address
+    name = storename if isinstance(storename, str) else ''
+    addr = address.strip() if isinstance(address, str) else ''
     return 'ליקוט' in name or 'אונליין' in name or addr.startswith('http')
 
 

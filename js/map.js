@@ -690,8 +690,8 @@ document.addEventListener('DOMContentLoaded', function () {
         if (promoOnlyBox) promoOnlyBox.checked = false;
         const basis = document.getElementById('price-table-basis');
         if (basis) basis.textContent = view === 'effective'
-            ? 'הממוצע וההפרש מחושבים לפי מחירים אפקטיביים, כמו בתצוגה שנבחרה במפה.'
-            : 'הממוצע וההפרש מחושבים לפי מחירי מדף רגילים, כמו בתצוגה שנבחרה במפה.';
+            ? 'מחיר הייחוס (מחיר המוצר בסניף הממוצע) וההפרש מחושבים לפי מחירים אפקטיביים, כמו בתצוגה שנבחרה במפה.'
+            : 'מחיר הייחוס (מחיר המוצר בסניף הממוצע) וההפרש מחושבים לפי מחירי מדף רגילים, כמו בתצוגה שנבחרה במפה.';
         tableContainer.innerHTML = '<p class="text-center">טוען נתונים...</p>';
         modal.style.display = 'block';
 
@@ -763,7 +763,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         const onPromo = all.filter(item => item.promo).length;
         const n = v => v.toLocaleString('he-IL');
-        const avgLabel = view === 'effective' ? 'ממוצע אפקטיבי (₪)' : 'ממוצע רגיל (₪)';
+        const avgLabel = view === 'effective' ? 'מחיר ייחוס אפקטיבי (₪)' : 'מחיר ייחוס רגיל (₪)';
         tableContainer.innerHTML = `
             <p class="price-table-count">${n(all.length)} מוצרים, ${n(onPromo)} מהם במבצע${prices.length !== all.length ? ` · מוצגים ${n(prices.length)}` : ''}</p>
             <table class="price-table">
@@ -777,7 +777,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         <th>מבצע</th>
                         <th><span class="th-long">מחיר אפקטיבי (₪)</span><span class="th-short">אפקטיבי</span></th>
                         <th>${avgLabel}</th>
-                        <th><span class="th-long">הפרש מהממוצע (%)</span><span class="th-short">הפרש %</span></th>
+                        <th><span class="th-long">הפרש ממחיר הייחוס (%)</span><span class="th-short">הפרש %</span></th>
                     </tr>
                 </thead>
                 <tbody>${rows}</tbody>
