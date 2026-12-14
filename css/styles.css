@@ -115,6 +115,48 @@ header h1 {
     color: #002d7f;
 }
 
+.info-popup {
+    max-height: 85vh;
+    overflow-y: auto;
+}
+
+.info-steps {
+    margin: 4px 0 8px;
+    padding-right: 18px;
+}
+
+.info-steps li {
+    margin-bottom: 4px;
+}
+
+.method-btn-row {
+    text-align: center;
+    margin: 14px 0 2px;
+}
+
+.info-popup a.method-btn {
+    display: inline-block;
+    background: #002d7f;
+    color: #fff;
+    padding: 7px 18px;
+    border-radius: 18px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.info-popup a.method-btn:hover {
+    background: #ff463c;
+    color: #fff;
+    text-decoration: none;
+}
+
+.method-btn-note {
+    text-align: center;
+    font-size: 12px;
+    color: #667;
+    margin-top: 2px;
+}
+
 .close-info {
     position: absolute;
     top: 0;

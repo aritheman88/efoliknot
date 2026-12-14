@@ -93,6 +93,10 @@
 }
 .formula sub { font-size: .7em; }
 .formula var { font-style: italic; }
+.m { direction: ltr; unicode-bidi: isolate; font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif; white-space: nowrap; }
+.m var { font-style: italic; }
+.m sub, .m sup { font-size: .7em; }
+.formula { overflow-x: auto; }
 
 /* ---- pipeline diagram ---- */
 .pipeline {
