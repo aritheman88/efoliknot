@@ -93,10 +93,12 @@ document.addEventListener('DOMContentLoaded', function () {
         'חצי חינם': 'haziHinam.png',
         'סטופ מרקט': 'stop.png',
         'Am-pm': 'ampm.png',
+        'ampm': 'ampm.png',
         'זול ובגדול': 'zol.png',
         'יודה': 'yuda.png',
         'כל בו חצי חינם': 'haziHinam.png',
         'מעיין 2000': 'maayan.png',
+        'מעיין אלפיים': 'maayan.png',
         'נתיב החסד': 'nativ.png',
         'קרפור': 'carrefour.png',
         'שפע ברכת השם': 'shefa.png',
@@ -105,7 +107,13 @@ document.addEventListener('DOMContentLoaded', function () {
         'קשת טעמים': 'keshet.png',
         'דבאח': 'dabah.png',
         'פרש מרקט': 'freshmarket.png',
-        'שוק העיר': 'shuk.png'
+        'שוק העיר': 'shuk.png',
+        'סופר ספיר': 'sapir.png',
+        'סיטי מרקט': 'cityMarket.png',
+        'סופר ברקת': 'bareket.png',
+        'פוליצר': 'politzer.png',
+        'היפר כהן': 'hyperCohen.png',
+        'קיטי מרקט': 'ktMarket.png'
     };
     Object.assign(chainLogos, CFG.logos);
     const defaultLogo = 'lobby99 water.png';
