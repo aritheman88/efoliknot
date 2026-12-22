@@ -11,14 +11,14 @@ document.addEventListener('DOMContentLoaded', function () {
     const acceptBtn = document.getElementById('accept-disclaimer');
     const mapElement = document.getElementById('map');
 
-    if (localStorage.getItem('disclaimerAccepted') === 'true') {
+    if (localStorage.getItem('disclaimerAccepted_2026-12') === 'true') {
         disclaimerModal.style.display = 'none';
     } else {
         disclaimerModal.style.display = 'block';
         if (mapElement) mapElement.style.pointerEvents = 'none';
     }
     acceptBtn.addEventListener('click', function () {
-        localStorage.setItem('disclaimerAccepted', 'true');
+        localStorage.setItem('disclaimerAccepted_2026-12', 'true');
         disclaimerModal.style.display = 'none';
         if (mapElement) mapElement.style.pointerEvents = 'auto';
     });

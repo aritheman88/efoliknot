@@ -1,6 +1,6 @@
 """
 Build the drugstore map at efoliknot.net/pharm: Super-Pharm, Good Pharm and
-Shufersal's Be stores, compared with each other (not with supermarkets).
+Shufersal's Be stores and Super Sapir's Pharm Plus, compared with each other (not with supermarkets).
 
 Usage:
     python update_pharm.py 2026-12-01 [--min-stores 10]
@@ -37,11 +37,11 @@ from store_promos import best_promos, encode
 
 OUT = Path(__file__).parent / 'pharm' / 'data'
 PHARM_CHAINS = ['סופר פארם', 'גוד פארם']
-BE_SUBCHAIN = 'Be'
-BE_LABEL = 'Be (שופרסל)'   # shown as its own chain on the pharm map
+# drugstore subchains of supermarket chains -> the chain name shown on the pharm map
+PHARM_SUBCHAINS = {'Be': 'Be (שופרסל)', 'פארם פלוס': 'פארם פלוס (סופר ספיר)'}
 RAW_DIR = r"C:\Users\Ariel\OneDrive - Lobby 99\Desktop\Kimonaim"
 JUNK_RE = r'^\s*test\s*$|קופון|^הנחה|^הנחת (?!ריסים)'
-RAW_FOLDERS = ['superpharm', 'goodpharm', 'shufersal']   # for names the items table lacks
+RAW_FOLDERS = ['superpharm', 'goodpharm', 'shufersal', 'sapir']   # for names the items table lacks
 
 
 def clean(v):
@@ -91,9 +91,9 @@ def main(date, min_stores):
         select store_code, storename as store_name, chainname, subchainname, storeid,
                address, city, zipcode, latitude, longitude
         from all_stores
-        where (chainname = any(%s) or subchainname = %s)
+        where (chainname = any(%s) or subchainname = any(%s))
           and coalesce(subchainname, '') <> 'אונליין'
-          and coalesce(city, '') <> 'unknown'""", (PHARM_CHAINS, BE_SUBCHAIN))
+          and coalesce(city, '') <> 'unknown'""", (PHARM_CHAINS, list(PHARM_SUBCHAINS)))
     codes = list(stores.store_code)
 
     prices = q(cur, """
@@ -142,7 +142,7 @@ def main(date, min_stores):
     print(f'{len(popular):,} popular items (> {min_stores} drugstores)')
 
     st = stores.merge(score, left_on='store_code', right_index=True)
-    st.loc[st.subchainname == BE_SUBCHAIN, 'chainname'] = BE_LABEL
+    st['chainname'] = st.subchainname.map(PHARM_SUBCHAINS).fillna(st.chainname)
     OUT.mkdir(parents=True, exist_ok=True)
     st.to_csv(OUT / f'store_comparisons_{date}.csv', index=False, encoding='utf-8-sig')
     onmap = st[st.latitude.notna() & st.longitude.notna()]

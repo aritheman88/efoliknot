@@ -3,14 +3,14 @@ document.addEventListener('DOMContentLoaded', function () {
     // ── Disclaimer ────────────────────────────────────────────────────────────
     const disclaimerModal = document.getElementById('disclaimer-modal');
     const acceptBtn = document.getElementById('accept-disclaimer');
-    if (localStorage.getItem('disclaimerAccepted') === 'true') {
+    if (localStorage.getItem('disclaimerAccepted_2026-12') === 'true') {
         disclaimerModal.style.display = 'none';
     } else {
         disclaimerModal.style.display = 'block';
         document.getElementById('map').style.pointerEvents = 'none';
     }
     acceptBtn.addEventListener('click', function () {
-        localStorage.setItem('disclaimerAccepted', 'true');
+        localStorage.setItem('disclaimerAccepted_2026-12', 'true');
         disclaimerModal.style.display = 'none';
         document.getElementById('map').style.pointerEvents = 'auto';
     });

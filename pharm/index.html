@@ -25,7 +25,7 @@
 </head>
 <body>
 
-    <!-- Password Protection Overlay -->
+    <!-- Password Protection Overlay (PASSWORD OFF 2026-12-21: commented out, not deleted. To restore: uncomment the overlay and the password script, put style="display:none" back on #main-content, and remove the "page shown without password" script.)
     <div id="password-overlay" style="display: flex; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.95); z-index: 10000; justify-content: center; align-items: center;">
         <div style="background: white; padding: 40px; border-radius: 10px; text-align: center; max-width: 400px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
             <img src="../img/Lobby 99 logo.png" alt="Logo" style="max-width: 150px; margin-bottom: 20px;">
@@ -36,16 +36,17 @@
             <button id="password-submit" style="width: 100%; padding: 12px; background: #4CAF50; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; font-weight: bold;">כניסה</button>
         </div>
     </div>
+    -->
 
-    <div id="main-content" style="display: none;">
+    <div id="main-content"><!-- was style="display:none" while the password was on -->
 
     <div id="disclaimer-modal" class="disclaimer-modal">
         <div class="disclaimer-content">
-            <h2>Disclaimer</h2>
+            <h2>הבהרה והגבלת אחריות</h2>
             <div class="disclaimer-text">
-                <p>אין להסתמך על הנתונים המופיעים ב-efoliknot.net לצורך ביצוע עסקאות ו/או פעולות.</p>
-                <p>מטרת הנתונים היא להוות כלי עזר בלבד בצירוף עם נתונים או חישובים אחרים.</p>
-                <p>אתר לובי 99 לא אחראי בכל אופן לכל נזק ו/או הפסד שעלול להיגרם או ייגרם כתוצאה מהסתמכות על הנתונים.</p>
+                <p>המחירים המוצגים באתר מבוססים על קובצי המחירים שרשתות השיווק מפרסמות מכוח הוראות הדין. הנתונים נאספים אחת לחודש, ולכן ייתכן שהמחירים השתנו מאז מועד האיסוף. כמו כן, ייתכנו טעויות בנתונים או בעיבודם.</p>
+                <p>השוואת המחירים נועדה לשמש כלי עזר לצרכנים, ומומלץ לבדוק את המחירים בחנות טרם ביצוע הרכישה.</p>
+                <p><b>בכפוף להוראות הדין, לובי 99 בע"מ (חל"צ) לא תישא באחריות לנזק שייגרם כתוצאה מטעויות בנתונים או משינוי במחירים לאחר מועד איסופם.</b></p>
             </div>
             <div class="disclaimer-buttons">
                 <button id="accept-disclaimer" class="btn btn-primary">קראתי והבנתי</button>
@@ -64,7 +65,7 @@
                 <h1>מפת מחירי הפארמים בישראל <span class="beta-tag">(גרסת בטא)</span>
                     <span id="view-badge" class="view-badge"></span>
                 </h1>
-                <p class="subtitle">סופר-פארם, גוד פארם ו-Be: השוואת מחירים בין סניפי הפארם</p>
+                <p class="subtitle">סופר-פארם, גוד פארם, Be ופארם פלוס: השוואת מחירים בין סניפי הפארם</p>
                 <a href="../" class="version-link" title="חזרה למפת הסופרמרקטים">🛒 <span class="link-text">חזרה למפת הסופרמרקטים</span></a>
                 <a href="../fruit/" class="version-link" title="פירות טריים — הזול ביותר בכל רשת">🍓 <span class="link-text">פירות טריים — הזול ביותר בכל רשת</span></a>
             </div>
@@ -74,7 +75,7 @@
             <div id="info-popup" class="info-popup">
                 <div class="info-popup-content">
                     <span class="close-info">&times;</span>
-                    <p><b>מה רואים במפה?</b> כל נקודה היא סניף פארם: סופר-פארם, גוד פארם או Be של שופרסל. הצבע אומר כמה הוא זול או יקר לעומת סניף פארם ממוצע (לא לעומת סופרמרקטים). ציון של ‎-5% פירושו שאותה קנייה תעלה בסניף הזה בערך 5% פחות מאשר בסניף פארם ממוצע.</p>
+                    <p><b>מה רואים במפה?</b> כל נקודה היא סניף פארם: סופר-פארם, גוד פארם, Be של שופרסל או פארם פלוס של סופר ספיר. הצבע אומר כמה הוא זול או יקר לעומת סניף פארם ממוצע (לא לעומת סופרמרקטים). ציון של ‎-5% פירושו שאותה קנייה תעלה בסניף הזה בערך 5% פחות מאשר בסניף פארם ממוצע.</p>
                     <p><b>איך מחשבים?</b> בדיוק כמו במפת הסופרמרקטים:</p>
                     <ul class="info-steps">
                         <li>לוקחים את כל המוצרים שנמכרים ביותר מ-10 סניפי פארם, ולכל מוצר מחשבים "מחיר ייחוס": כמה הוא עולה בסניף פארם ממוצע.</li>
@@ -87,9 +88,13 @@
                     <p><b>מחירים רגילים</b> — מחיר המדף, ללא מבצעים.</p>
                     <p><b>מחיר אפקטיבי</b> — אם מוצר נמצא במבצע, נלקח מחיר המבצע (הנמוך מבין השניים). כאן מניחים שהקונה נהנה מכל מבצע, גם מבצעי מועדון.</p>
                     <p>מה אין במפה: בתי מרקחת עצמאיים ורשתות קטנות שהחוק לא מחייב לפרסם מחירים; חנויות אונליין; סניפים שלא הצלחנו למקם על המפה.</p>
-                    <p>המחירים נאספו בשלושה ימים, 1, 7 ו-10 בדצמבר 2026, כדי שהתוצאה לא תהיה תלויה ביום מקרי. ייתכנו אי-דיוקים, בין השאר בגלל טעויות בקבצים שהרשתות מפרסמות.</p>
+                    <p>המחירים נאספו בשלושה ימים, 1, 7 ו-10 בדצמבר 2026, כדי שהתוצאה לא תהיה תלויה ביום מקרי.</p>
                     <p class="method-btn-row"><a class="method-btn" href="../methodology/">הרחבה מתודולוגית</a></p>
                     <p class="method-btn-note">המודל הסטטיסטי, המשקלים, בדיקות רגישות ודיוק, למי שרוצה את הפרטים.</p>
+                    <p><b>הבהרה והגבלת אחריות</b></p>
+                    <p>המידע המוצג באתר נועד לשמש כלי עזר לציבור לצורך השוואת מחירים וקבלת החלטות צרכניות מושכלות. המחירים מבוססים על קובצי המחירים שרשתות השיווק מפרסמות מכוח הוראות הדין, והנתונים נאספים אחת לחודש, ולכן ייתכן שהמחירים השתנו מאז מועד האיסוף.</p>
+                    <p>המידע עשוי להיות חלקי, בלתי מעודכן או לכלול אי־דיוקים, בין היתר בשל טעויות בקבצים שהרשתות מפרסמות או בעיבודם, וייתכנו פערים בינו לבין המחירים בפועל בחנות. המחיר האפקטיבי מניח שהקונה נהנה מכל מבצע, גם ממבצעי מועדון, ולכן עשוי להיות נמוך מהמחיר שישלם בפועל. אין להסתמך על המידע באופן בלעדי, ומומלץ לאמת את המחיר בחנות טרם ביצוע רכישה.</p>
+                    <p>בכפוף להוראות הדין, לובי 99 בע"מ (חל"צ) לא תישא באחריות לנזק או להפסד שייגרמו כתוצאה משימוש במידע המוצג באתר או מהסתמכות עליו, לרבות כתוצאה מטעויות בנתונים או משינוי במחירים לאחר מועד איסופם.</p>
                     <p>מצאתם טעות / יש הצעה לשיפור? <a href="https://docs.google.com/forms/d/e/1FAIpQLScFTAI98_d1DsTIEHTmFeHnFAOZx35LtrSo72w4Urw0UxWFiw/viewform?usp=sharing" target="_blank">כתבו לנו</a>. טל"ח</p>
                 </div>
             </div>
@@ -137,7 +142,7 @@
         </div>
 
         <footer>
-            <p>© כל הזכויות שמורות. נתונים מבוססים על מידע שפורסם ע"י רשתות השיווק. טל"ח</p>
+            <p>כלי עזר בלבד: ייתכנו טעויות בנתונים ושינויי מחיר מאז מועד האיסוף, ומומלץ לבדוק את המחיר בחנות. © לובי 99 בע"מ (חל"צ). טל"ח</p>
         </footer>
     </div>
 
@@ -196,7 +201,7 @@
       // pharm data lives in pharm/data/; images are shared with the main map
       window.EFOLIKNOT_MAP = {
         dataDir: 'data/', imgDir: '../img/',
-        logos: { 'סופר פארם': 'superpharm.jpeg', 'גוד פארם': 'good_pharm.png', 'Be (שופרסל)': 'Be.jpeg' },
+        logos: { 'סופר פארם': 'superpharm.jpeg', 'גוד פארם': 'good_pharm.png', 'Be (שופרסל)': 'Be.jpeg', 'פארם פלוס (סופר ספיר)': 'sapir.png' },
         // drugstore prices are near-uniform within a chain, so narrower bands than the main map's ±3/±8
         colorBreaks: [-5, -1, 0.5, 1.5]
       };
@@ -206,9 +211,9 @@
     <!-- MarkerCluster JS -->
     <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
     <!-- Custom JS -->
-    <script src="../js/map.js?v=2026-12-20a"></script>
+    <script src="../js/map.js?v=2026-12-22a"></script>
 
-    <!-- Password Protection Script -->
+    <!-- Password script (commented out, see the note on the overlay above)
     <script>
     (function() {
         const CORRECT_PASSWORD = 'Lobby99';
@@ -258,6 +263,9 @@
         }
     })();
     </script>
+    -->
+    <!-- page shown without password: the map/chart setup that ran after login -->
+    <script>setTimeout(function () { if (window.map) { window.map.invalidateSize(); if (window.centerMapOnUserLocation) window.centerMapOnUserLocation(); } window.dispatchEvent(new Event('resize')); }, 100);</script>
 
 </body>
 </html>

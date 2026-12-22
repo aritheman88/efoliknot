@@ -27,7 +27,7 @@ Universes:
   main  = map_filters (no drugstores / Yellow / Dor Alon, no Be / online subchains, city known);
           items must be in the items table, as in popular_items_avg_prices.
           Markers also drop online-only stores (EXCLUDED_STORENAME_LIKE / ADDRESS_LIKE).
-  pharm = Super-Pharm, Good Pharm and Be, as in update_pharm.py.
+  pharm = Super-Pharm, Good Pharm, Be and Pharm Plus (Super Sapir), as in update_pharm.py.
 
 Output (default: the live folders, like the single-date scripts):
   main  -> data/store_price_comparisons[_<label>].csv, data/store_effective_comparisons[_<label>].csv,
@@ -41,9 +41,12 @@ Store-file rows are [itemcode, mean shelf price, promo, mean effective price]:
 No database objects are created.
 """
 import argparse
+import hashlib
 import io
 import json
 import math
+import socket
+import threading
 import time
 from pathlib import Path
 
@@ -62,6 +65,7 @@ STORE_COLS = ['store_code', 'store_name', 'chainname', 'subchainname', 'storeid'
               'address', 'city', 'zipcode', 'latitude', 'longitude']
 
 # Per store+item over the sample dates. %(codes)s limits the work to the map's stores.
+# fetch_agg runs it in store chunks and keeps items found in more than min_stores stores.
 AGG_SQL = """
     with pr as (
         select upload_date, store_code, itemcode, min(itemprice)::float as price
@@ -81,10 +85,12 @@ AGG_SQL = """
                avg(least(pr.price, coalesce(pm.promo, pr.price))) as effective
         from pr left join pm using (upload_date, store_code, itemcode)
         group by 1, 2
-        having count(*) >= %(min_days)s),
-    pop as (
-        select itemcode from agg group by 1 having count(*) > %(min_stores)s)
-    select agg.* from agg join pop using (itemcode)
+        having count(*) >= %(min_days)s)
+    -- compact rows for slow links: the store's position in codes, 4 decimals, effective only if it differs
+    select array_position(%(codes)s::text[], store_code::text) as s, itemcode, n_days,
+           round(price::numeric, 4)::float as price,
+           nullif(round(effective::numeric, 4), round(price::numeric, 4))::float as effective
+    from agg
 """
 
 
@@ -94,18 +100,129 @@ def clean(v):
     return v
 
 
+def connect():
+    # keepalives: the aggregation runs for minutes with no traffic, and idle-looking connections get dropped
+    conn = psycopg2.connect(**pg_config, keepalives=1, keepalives_idle=30, keepalives_interval=10, keepalives_count=5)
+    conn.cursor().execute("set statement_timeout = 0")
+    return conn
+
+
+class Cur:
+    """Cursor that can reconnect: the RDS link sometimes drops mid-query."""
+    def __init__(self):
+        self.conn = connect()
+        self.cur = self.conn.cursor()
+
+    def __getattr__(self, name):
+        return getattr(self.cur, name)
+
+    def reset(self):
+        try:
+            self.conn.close()
+        except Exception:
+            pass
+        self.conn = connect()
+        self.cur = self.conn.cursor()
+
+    def _watch(self, done, limit):
+        while not done.wait(min(5, limit)):
+            if time.time() - self.beat > limit:   # beat moves whenever COPY data arrives
+                return self._cut()
+
+    def _cut(self):
+        """Watchdog: a stalled link raises no error (the server sits in ClientWrite), so shut the
+        socket down; libpq then fails the call and run() retries it."""
+        print('  no data for too long; cutting the connection', flush=True)
+        try:
+            s = socket.socket(fileno=self.conn.fileno())
+        except psycopg2.Error:   # already closed
+            return
+        try:
+            s.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+        finally:
+            s.detach()   # the socket belongs to libpq
+
+    def run(self, fn, tries=4, limit=1200):
+        """fn(cursor) with reconnect-and-retry on a dropped or stalled connection (limit: seconds without data)."""
+        for t in range(tries):
+            self.beat = time.time()
+            done = threading.Event()
+            threading.Thread(target=self._watch, args=(done, limit), daemon=True).start()
+            try:
+                return fn(self.cur)
+            except (psycopg2.DatabaseError, psycopg2.InterfaceError) as e:
+                done.set()   # stop this attempt's watchdog before the reconnect
+                # a link lost mid-COPY surfaces as a bare DatabaseError; real SQL errors are subclasses
+                if not (isinstance(e, (psycopg2.OperationalError, psycopg2.InterfaceError))
+                        or type(e) is psycopg2.DatabaseError) or t == tries - 1:
+                    raise
+                print(f'  connection lost ({str(e).strip().splitlines()[0]}); retry {t + 1}/{tries - 1}', flush=True)
+                time.sleep(15 * (t + 1))
+                self.reset()
+            finally:
+                done.set()
+
+
 def q(cur, sql, params=None):
-    cur.execute(sql, params)
-    return pd.DataFrame(cur.fetchall(), columns=[d[0] for d in cur.description])
+    def go(c):
+        c.execute(sql, params)
+        return pd.DataFrame(c.fetchall(), columns=[d[0] for d in c.description])
+    return cur.run(go)
 
 
-def fetch_copy(cur, sql, params):
+class Beat(io.StringIO):
+    """COPY target that tells the watchdog data is still arriving (slow is fine, stalled is not)."""
+    def __init__(self, cur):
+        super().__init__()
+        self.owner = cur
+
+    def write(self, b):
+        self.owner.beat = time.time()
+        return super().write(b)
+
+
+def fetch_copy(cur, sql, params, limit=1200):
     """Large result via COPY (much lighter than fetchall for ~10M rows)."""
-    full = cur.mogrify(sql, params).decode()
-    buf = io.StringIO()
-    cur.copy_expert(f'copy ({full}) to stdout with csv header', buf)
-    buf.seek(0)
-    return pd.read_csv(buf, dtype={'store_code': 'category'})
+    def go(c):
+        buf = Beat(cur)
+        c.copy_expert(f'copy ({c.mogrify(sql, params).decode()}) to stdout with csv header', buf)
+        buf.seek(0)
+        return pd.read_csv(buf)
+    return cur.run(go, limit=limit)
+
+
+def fetch_agg(cur, dates, codes, a, chunk=100):
+    """AGG_SQL in store chunks, so a dropped connection costs one chunk, not the whole query.
+    The per-store rows do not depend on other stores; the item filter (in more than
+    min_stores stores) is applied here, over all chunks. With --cache-dir finished chunks are
+    kept on disk and a rerun resumes from them (use a new folder after any database change)."""
+    codes = sorted(codes)
+    parts = []
+    for i in range(0, len(codes), chunk):
+        part = codes[i:i + chunk]
+        key = hashlib.md5(json.dumps([AGG_SQL, dates, part, a.min_days]).encode()).hexdigest()
+        f = Path(a.cache_dir) / f'{key}.pkl' if a.cache_dir else None
+        if f and f.exists():
+            d = pd.read_pickle(f)
+        else:
+            # 7 min of silence means the link stalled
+            d = fetch_copy(cur, AGG_SQL, {'dates': dates, 'codes': part, 'min_days': a.min_days}, limit=420)
+            d.insert(0, 'store_code', d.pop('s').map(dict(enumerate(part, 1))))
+            d['effective'] = d.effective.astype(float).fillna(d.price)
+            if f:
+                f.parent.mkdir(parents=True, exist_ok=True)
+                d.to_pickle(f.with_suffix('.tmp'))
+                f.with_suffix('.tmp').replace(f)
+        d['store_code'] = d.store_code.astype(pd.CategoricalDtype(codes))
+        parts.append(d)
+        print(f'  {time.strftime("%H:%M:%S")} fetched stores {i + 1}-{i + len(part)} of {len(codes)} ({len(d):,} rows)', flush=True)
+    p = pd.concat(parts, ignore_index=True)
+    n_stores = p.groupby('itemcode').size()
+    p = p[p.itemcode.isin(n_stores.index[n_stores > a.min_stores])].reset_index(drop=True)
+    p['store_code'] = p.store_code.cat.remove_unused_categories()
+    return p
 
 
 def score(p, names, method='cpd'):
@@ -134,14 +251,34 @@ def score(p, names, method='cpd'):
     return p, avg, s
 
 
-def add_promos(cur, p, last_date):
+def cached(cache_dir, key, fn):
+    """fn() once per key when cache_dir is set (see --cache-dir)."""
+    if not cache_dir:
+        return fn()
+    f = Path(cache_dir) / (hashlib.md5(json.dumps(key).encode()).hexdigest() + '.pkl')
+    if f.exists():
+        return pd.read_pickle(f)
+    d = fn()
+    d.to_pickle(f.with_suffix('.tmp'))
+    f.with_suffix('.tmp').replace(f)
+    return d
+
+
+SHELF_SQL = """select store_code, itemcode, min(itemprice)::float as last_price from allprices
+               where upload_date = %(date)s and store_code = any(%(codes)s) and itemprice > 0 group by 1, 2"""
+
+
+def add_promos(cur, p, last_date, cache_dir=None):
     """Attach the last date's cheapest promo (details for the table) and the explicit effective."""
-    codes = list(p.store_code.cat.categories)
-    promos = best_promos(cur, last_date, where='and a.store_code = any(%(codes)s)',
-                         ppu_filter='a.discounted_price_per_unit > 0', params={'codes': codes})
-    shelf = q(cur, """select store_code, itemcode, min(itemprice)::float as last_price from allprices
-                      where upload_date = %s and store_code = any(%s) and itemprice > 0 group by 1, 2""",
-              (last_date, codes))
+    codes = sorted(p.store_code.cat.categories)
+    promos = cached(cache_dir, ['promos', last_date, codes], lambda: cur.run(
+        lambda c: best_promos(c, last_date, where='and a.store_code = any(%(codes)s)',
+                              ppu_filter='a.discounted_price_per_unit > 0', params={'codes': codes})))
+    print(f'  {time.strftime("%H:%M:%S")} promos for {last_date}: {len(promos):,} rows', flush=True)
+    shelf = cached(cache_dir, ['shelf', SHELF_SQL, last_date, codes], lambda: fetch_copy(
+        cur, SHELF_SQL, {'date': last_date, 'codes': codes}, limit=420))
+    shelf['store_code'] = shelf.store_code.astype(str)
+    print(f'  {time.strftime("%H:%M:%S")} shelf prices for {last_date}: {len(shelf):,} rows', flush=True)
     p = p.astype({'store_code': str}).merge(promos, how='left', on=['store_code', 'itemcode']) \
          .merge(shelf, how='left', on=['store_code', 'itemcode'])
     cheaper = p.promo < p.last_price
@@ -205,8 +342,7 @@ def build_main(cur, dates, label, a, out):
         where chainname <> all(%s) and subchainname <> all(%s) and city <> all(%s)  -- NULLs out, as in the views
         """,
                (EXCLUDED_CHAINS, EXCLUDED_SUBCHAINS, EXCLUDED_CITIES))
-    p = fetch_copy(cur, AGG_SQL, {'dates': dates, 'codes': list(stores.store_code), 'min_days': a.min_days,
-                                  'min_stores': a.min_stores})
+    p = fetch_agg(cur, dates, list(stores.store_code), a)
     # items must be in the items table (as popular_items_avg_prices joins items)
     names = q(cur, "select itemcode, itemname, supplier, brand, category from items where itemcode = any(%s)",
               ([int(c) for c in p.itemcode.unique()],)).drop_duplicates('itemcode')
@@ -231,7 +367,7 @@ def build_main(cur, dates, label, a, out):
 
     p = p[p.store_code.isin(markers.store_code)]
     p['store_code'] = p.store_code.astype(str).astype('category')
-    p = add_promos(cur, p, dates[-1])
+    p = add_promos(cur, p, dates[-1], a.cache_dir)
     onmap = markers[markers.latitude.notna() & markers.longitude.notna()]
     write_store_files(out / 'store_files', p, avg, names, onmap, label, dates, 'regular')
     print(f'  main done ({time.time() - t0:.0f}s)')
@@ -239,18 +375,17 @@ def build_main(cur, dates, label, a, out):
 
 
 def build_pharm(cur, dates, label, a, out):
-    from update_pharm import PHARM_CHAINS, BE_SUBCHAIN, BE_LABEL, JUNK_RE, raw_names
+    from update_pharm import PHARM_CHAINS, PHARM_SUBCHAINS, JUNK_RE, raw_names
     t0 = time.time()
     print(f'\n== pharm map ({label}) ==')
     stores = q(cur, """
         select store_code, storename as store_name, chainname, subchainname, storeid,
                address, city, zipcode, latitude, longitude
         from all_stores
-        where (chainname = any(%s) or subchainname = %s)
+        where (chainname = any(%s) or subchainname = any(%s))
           and coalesce(subchainname, '') <> 'אונליין'
-          and coalesce(city, '') <> 'unknown'""", (PHARM_CHAINS, BE_SUBCHAIN))
-    p = fetch_copy(cur, AGG_SQL, {'dates': dates, 'codes': list(stores.store_code), 'min_days': a.min_days,
-                                  'min_stores': a.min_stores})
+          and coalesce(city, '') <> 'unknown'""", (PHARM_CHAINS, list(PHARM_SUBCHAINS)))
+    p = fetch_agg(cur, dates, list(stores.store_code), a)
     popular = sorted(p.itemcode.unique())
     names = q(cur, "select itemcode, itemname, supplier, brand, category from items where itemcode = any(%s)",
               ([int(c) for c in popular],)).drop_duplicates('itemcode')
@@ -272,7 +407,7 @@ def build_pharm(cur, dates, label, a, out):
     p, avg, s = score(p, names, a.method)
 
     st = stores.merge(s, left_on='store_code', right_index=True)
-    st.loc[st.subchainname == BE_SUBCHAIN, 'chainname'] = BE_LABEL
+    st['chainname'] = st.subchainname.map(PHARM_SUBCHAINS).fillna(st.chainname)
     out.mkdir(parents=True, exist_ok=True)
     st.to_csv(out / f'store_comparisons_{label}.csv', index=False, encoding='utf-8-sig')
     onmap = st[st.latitude.notna() & st.longitude.notna()]
@@ -295,7 +430,7 @@ def build_pharm(cur, dates, label, a, out):
     print(onmap.groupby('chainname')[['regular', 'effective']].agg(['count', 'mean']).round(2).to_string())
 
     p['store_code'] = p.store_code.astype(str).astype('category')
-    p = add_promos(cur, p, dates[-1])
+    p = add_promos(cur, p, dates[-1], a.cache_dir)
     write_store_files(out / 'store_files', p, avg, names, onmap, label, dates, 'regular')
     print(f'  pharm done ({time.time() - t0:.0f}s)')
 
@@ -310,25 +445,23 @@ def main():
                     help='store score: cpd (weighted CPD, default) or mean (the map until 2026-12)')
     ap.add_argument('--out-main', default=str(HERE / 'data'))
     ap.add_argument('--out-pharm', default=str(HERE / 'pharm' / 'data'))
+    ap.add_argument('--cache-dir', help='keep fetched chunks here, so a failed run can resume')
     a = ap.parse_args()
     dates = sorted(d.strip() for d in a.dates.split(','))
     if a.min_days > len(dates):
         ap.error('--min-days is larger than the number of dates')
     label = dates[0] if len(dates) == 1 else '_'.join([dates[0]] + [d[5:] for d in dates[1:]])
 
-    conn = psycopg2.connect(**pg_config)
-    cur = conn.cursor()
-    cur.execute("set statement_timeout = 0")
+    cur = Cur()
     for d in dates:   # cheap existence checks (a count over allprices takes minutes)
         for t in ('allprices', 'allpromos'):
-            cur.execute(f"select 1 from {t} where upload_date = %s limit 1", (d,))
-            if cur.fetchone() is None:
+            if q(cur, f"select 1 from {t} where upload_date = %s limit 1", (d,)).empty:
                 raise SystemExit(f'{t} has no rows for {d}')
     if a.only != 'pharm':
         build_main(cur, dates, label, a, Path(a.out_main))
     if a.only != 'main':
         build_pharm(cur, dates, label, a, Path(a.out_pharm))
-    conn.close()
+    cur.conn.close()
 
 
 if __name__ == '__main__':

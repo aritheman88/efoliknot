@@ -20,7 +20,7 @@
 </head>
 <body>
 
-<!-- Password Protection Overlay -->
+<!-- Password Protection Overlay (PASSWORD OFF 2026-12-21: commented out, not deleted. To restore: uncomment the overlay and the password script, put style="display:none" back on #main-content, and remove the "page shown without password" script.)
 <div id="password-overlay" style="display:flex;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.95);z-index:10000;justify-content:center;align-items:center;">
     <div style="background:white;padding:40px;border-radius:10px;text-align:center;max-width:400px;box-shadow:0 4px 6px rgba(0,0,0,.1);">
         <img src="../img/Lobby 99 logo.png" alt="Logo" style="max-width:150px;margin-bottom:20px;">
@@ -31,8 +31,9 @@
         <button id="password-submit" style="width:100%;padding:12px;background:#4CAF50;color:white;border:none;border-radius:5px;font-size:16px;cursor:pointer;font-weight:bold;">כניסה</button>
     </div>
 </div>
+-->
 
-<div id="main-content" style="display:none;">
+<div id="main-content"><!-- was style="display:none" while the password was on -->
 <div class="container method-page">
     <header>
         <div class="logo-container">
@@ -145,7 +146,7 @@
 <h2 id="s2"><span class="step-no">2</span>אילו סניפים</h2>
 <p>המפה משווה סופרמרקטים לסופרמרקטים. לכן לא נכנסים לחישוב:</p>
 <ul>
-    <li><b>פארמים</b> (סופר-פארם, גוד פארם ו־Be). יש להם <a href="../pharm/">מפה נפרדת</a>, עם אותה שיטה.</li>
+    <li><b>פארמים</b> (סופר-פארם, גוד פארם, Be ופארם פלוס). יש להם <a href="../pharm/">מפה נפרדת</a>, עם אותה שיטה.</li>
     <li><b>חנויות נוחות ותחנות דלק</b>, שמוכרות סל אחר במחירים אחרים.</li>
     <li><b>סניפים בלי עיר ידועה</b>.</li>
 </ul>
@@ -417,12 +418,16 @@
     <p>Summers, R. (1973). International price comparisons based upon incomplete data. <i>Review of Income and Wealth</i>, 19(1), 1–16.</p>
     <p>World Bank (2013). <i>Measuring the Real Size of the World Economy: The Framework, Methodology, and Results of the International Comparison Program</i>. Washington, DC.</p>
 </div>
+<h2 id="disclaimer">הבהרה והגבלת אחריות</h2>
+<p>המידע המוצג באתר נועד לשמש כלי עזר לציבור לצורך השוואת מחירים וקבלת החלטות צרכניות מושכלות. המחירים מבוססים על קובצי המחירים שרשתות השיווק מפרסמות מכוח הוראות הדין, והנתונים נאספים אחת לחודש, ולכן ייתכן שהמחירים השתנו מאז מועד האיסוף.</p>
+<p>המידע עשוי להיות חלקי, בלתי מעודכן או לכלול אי־דיוקים, בין היתר בשל טעויות בקבצים שהרשתות מפרסמות או בעיבודם, וייתכנו פערים בינו לבין המחירים בפועל בחנות. המחיר האפקטיבי מניח שהקונה נהנה מכל מבצע, גם ממבצעי מועדון, ולכן עשוי להיות נמוך מהמחיר שישלם בפועל. אין להסתמך על המידע באופן בלעדי, ומומלץ לאמת את המחיר בחנות טרם ביצוע רכישה.</p>
+<p>בכפוף להוראות הדין, לובי 99 בע"מ (חל"צ) לא תישא באחריות לנזק או להפסד שייגרמו כתוצאה משימוש במידע המוצג באתר או מהסתמכות עליו, לרבות כתוצאה מטעויות בנתונים או משינוי במחירים לאחר מועד איסופם.</p>
 <p>מצאתם טעות / יש הצעה לשיפור? <a href="https://docs.google.com/forms/d/e/1FAIpQLScFTAI98_d1DsTIEHTmFeHnFAOZx35LtrSo72w4Urw0UxWFiw/viewform?usp=sharing" target="_blank">כתבו לנו</a>.</p>
 <p class="back-top"><a href="#top">↑ לראש הדף</a> · <a href="../">חזרה למפה</a></p>
 </main>
 
     <footer>
-        <p>© כל הזכויות שמורות. נתונים מבוססים על מידע שפורסם ע"י רשתות השיווק. טל"ח</p>
+        <p>כלי עזר בלבד: ייתכנו טעויות בנתונים ושינויי מחיר מאז מועד האיסוף, ומומלץ לבדוק את המחיר בחנות. © לובי 99 בע"מ (חל"צ). טל"ח</p>
     </footer>
 </div>
 <div class="tooltip" id="tooltip"></div>
@@ -430,7 +435,7 @@
 
 <script src="js/methodology.js?v=2026-12-13a"></script>
 
-<!-- Password script -->
+<!-- Password script (commented out, see the note on the overlay above)
 <script>
 (function () {
     const CORRECT_PASSWORD = 'Lobby99';
@@ -468,5 +473,8 @@
     if (checkAuth()) showMain(); else { overlay.style.display = 'flex'; input.focus(); }
 })();
 </script>
+-->
+<!-- page shown without password: the map/chart setup that ran after login -->
+<script>setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 100);</script>
 </body>
 </html>
