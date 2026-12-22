@@ -3,10 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Security (2026-12-22): no inline scripts and no outside scripts; only map tiles come from outside.
+         If the password script or Google Analytics is restored, move it to a .js file (or allow it here). -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>הרחבה מתודולוגית — מפת מחירי הסופרמרקטים</title>
     <meta name="description" content="הרחבה מתודולוגית למפת מחירי הסופרמרקטים efoliknot.net: איסוף הנתונים, המוצרים, משקלי הלמ&quot;ס, מודל CPD משוקלל, זיהוי ואמידה, דיוק, בדיקות רגישות ומגבלות.">
 
-    <!-- Google Analytics -->
+    <!-- Google Analytics OFF 2026-12-22 (privacy review): commented out, not deleted. To restore, uncomment
+         the two script tags below and update the privacy page (privacy/index.html), which says there is no analytics.
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-BZWBPSP7EV"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
@@ -14,8 +19,9 @@
       gtag('js', new Date());
       gtag('config', 'G-BZWBPSP7EV');
     </script>
+    -->
 
-    <link rel="stylesheet" href="../css/styles.css?v=2026-12-13a" />
+    <link rel="stylesheet" href="../css/styles.css?v=2026-12-22b" />
     <link rel="stylesheet" href="css/methodology.css?v=2026-12-13a" />
 </head>
 <body>
@@ -38,7 +44,7 @@
     <header>
         <div class="logo-container">
             <a href="https://lobby99.org.il/" target="_blank" title="בקרו באתר לובי 99">
-                <img src="../img/Lobby 99 logo.png" alt="Logo" class="logo">
+                <img src="../img/Lobby 99 logo.png" alt="לובי 99 (לאתר הארגון)" class="logo">
             </a>
         </div>
         <div class="title-container">
@@ -427,7 +433,7 @@
 </main>
 
     <footer>
-        <p>כלי עזר בלבד: ייתכנו טעויות בנתונים ושינויי מחיר מאז מועד האיסוף, ומומלץ לבדוק את המחיר בחנות. © לובי 99 בע"מ (חל"צ). טל"ח</p>
+        <p><a href="../accessibility/" class="footer-link">הצהרת נגישות</a> · <a href="../privacy/" class="footer-link">פרטיות</a> · כלי עזר בלבד: ייתכנו טעויות בנתונים ושינויי מחיר מאז מועד האיסוף, ומומלץ לבדוק את המחיר בחנות. © לובי 99 בע"מ (חל"צ). טל"ח</p>
     </footer>
 </div>
 <div class="tooltip" id="tooltip"></div>
@@ -475,6 +481,6 @@
 </script>
 -->
 <!-- page shown without password: the map/chart setup that ran after login -->
-<script>setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 100);</script>
+<script src="../js/show-page.js?v=2026-12-22b"></script>
 </body>
 </html>

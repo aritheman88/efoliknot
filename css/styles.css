@@ -1759,3 +1759,73 @@ footer {
     /* some item names are one long "word" (e.g. "מהצומח+פטרוזיליה400ג") */
     .price-table td:first-child { overflow-wrap: anywhere; }
 }
+
+/* ── Accessibility (2026-12-22, see /accessibility/) ─────────────────────── */
+/* Text for screen readers only */
+.sr-only {
+    position: absolute !important;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0);
+    white-space: nowrap; border: 0;
+}
+/* Skip link: hidden until reached with Tab */
+.skip-link {
+    position: absolute;
+    top: -100px;
+    right: 8px;
+    z-index: 20000;
+    background: #fff;
+    color: #002d7f;
+    padding: 8px 14px;
+    border: 2px solid #002d7f;
+    border-radius: 4px;
+    font-weight: bold;
+}
+.skip-link:focus-visible { top: 8px; }
+/* Visible keyboard focus everywhere, including map markers and close marks */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
+[role="button"]:focus-visible, .leaflet-marker-icon:focus-visible {
+    outline: 3px solid #1a73e8;
+    outline-offset: 2px;
+}
+[role="dialog"]:focus { outline: none; }
+/* Footer links (accessibility statement, privacy) */
+footer a.footer-link { color: #fff; text-decoration: underline; }
+/* "All stores" table button, under the logo toggle (same look) */
+#open-stores-table-btn {
+    width: 100%;
+    margin-bottom: 4px;
+    padding: 8px;
+    background: #fff;
+    color: #1a73e8;
+    border: 1px solid #1a73e8;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: bold;
+}
+#open-stores-table-btn:hover { background: #eef4fd; }
+@media (max-width: 768px) {
+    #open-stores-table-btn { font-size: 12px; padding: 6px; }
+}
+/* Verbal rating next to the score in a store popup */
+.popup-price-label { font-size: 0.85em; color: #333; }
+/* All-stores table: header cells are sort buttons; keep every column on phones */
+.stores-table th button.th-sort {
+    background: none; border: none; color: inherit; font: inherit; font-weight: bold;
+    cursor: pointer; padding: 0; text-align: inherit;
+}
+.stores-table tbody th { font-weight: normal; text-align: right; position: static; background: none; }
+.stores-table .stores-price-btn { padding: 3px 8px; font-size: 0.8rem; white-space: nowrap; }
+@media (max-width: 768px) {
+    .stores-table th:nth-child(2), .stores-table td:nth-child(2),
+    .stores-table th:nth-child(3), .stores-table td:nth-child(3),
+    .stores-table th:nth-child(4), .stores-table td:nth-child(4) { display: table-cell; }
+}
+/* Privacy note under the feedback-form link */
+.form-privacy-note { font-size: 0.8rem; color: #555; }
+.fruit-table th button.th-sort {
+    background: none; border: none; color: inherit; font: inherit; font-weight: inherit;
+    cursor: pointer; padding: 0; text-align: inherit;
+}

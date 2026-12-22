@@ -3,6 +3,8 @@ import json
 import os
 import math
 
+from csv_safety import unsafe_cell
+
 
 def is_valid_number(value):
     """Check if a value is a valid number (not NaN or Infinity)"""
@@ -86,6 +88,7 @@ def csv_to_geojson(csv_file,output_file):
 
                 # Add all properties from the CSV, properly handling NULL, NaN and invalid values
                 for key,value in row.items():
+                    value = unsafe_cell(value)   # undo csv_safety's apostrophe: the map shows names as published
                     if key != 'latitude' and key != 'longitude':
                         # Handle empty values, "NULL", "NaN" and similar
                         if not value or str(value).upper() == "NULL" or str(value).upper() == "NAN":

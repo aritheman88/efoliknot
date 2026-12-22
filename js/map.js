@@ -16,11 +16,13 @@ document.addEventListener('DOMContentLoaded', function () {
     } else {
         disclaimerModal.style.display = 'block';
         if (mapElement) mapElement.style.pointerEvents = 'none';
+        A11y.open(disclaimerModal, { focus: acceptBtn });   // no Escape: it closes only by accepting
     }
     acceptBtn.addEventListener('click', function () {
         localStorage.setItem('disclaimerAccepted_2026-12', 'true');
         disclaimerModal.style.display = 'none';
         if (mapElement) mapElement.style.pointerEvents = 'auto';
+        A11y.close(disclaimerModal);
     });
 
     // Page settings: pharm/index.html sets window.EFOLIKNOT_MAP to point at its
@@ -161,6 +163,27 @@ document.addEventListener('DOMContentLoaded', function () {
         const abs = Math.abs(d).toFixed(1);
         return (d < 0 ? '-' : d > 0 ? '+' : '') + abs + '%';
     }
+    // The legend's words for each colour (same breaks as getPriceColor), so the
+    // rating never depends on colour alone.
+    function getPriceLabel(d) {
+        if (d === null || d === undefined || isNaN(d)) return 'אין נתון';
+        const b = CFG.colorBreaks;
+        if (d <= b[0]) return 'זול ביותר';
+        if (d <= b[1]) return 'זול';
+        if (d <= b[2]) return 'ממוצע';
+        if (d <= b[3]) return 'יקר';
+        return 'יקר ביותר';
+    }
+    // "-5.2%" read aloud as words: "5.2% מתחת לממוצע"
+    function spokenDiff(d) {
+        if (d === null || d === undefined || isNaN(d)) return 'אין נתון';
+        const abs = Math.abs(d).toFixed(1) + '%';
+        return d < 0 ? abs + ' מתחת לממוצע' : d > 0 ? abs + ' מעל הממוצע' : 'בדיוק בממוצע';
+    }
+    function markerLabel(s) {
+        const p = s.props, d = s.diff[view];
+        return `${p.store_name || 'חנות'}, ${p.chainname || ''}, ${p.city || ''}: ${getPriceLabel(d)}, ${spokenDiff(d)}`;
+    }
 
     // ── Marker cluster group ──────────────────────────────────────────────────
     const markers = L.markerClusterGroup({
@@ -172,7 +195,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const count = cluster.getChildCount();
             if (iconMode === 'logo') {
                 return new L.DivIcon({
-                    html: '<div><span>' + count + '</span></div>',
+                    html: '<div><span aria-hidden="true">' + count + '</span><span class="sr-only">קבוצה של ' + count + ' סניפים, לחצו להתקרבות</span></div>',
                     className: 'marker-cluster marker-cluster-logo',
                     iconSize: new L.Point(40, 40)
                 });
@@ -184,7 +207,8 @@ document.addEventListener('DOMContentLoaded', function () {
             });
             const avg = n > 0 ? total / n : 0;
             return new L.DivIcon({
-                html: '<div><span>' + count + '</span></div>',
+                html: '<div><span aria-hidden="true">' + count + '</span><span class="sr-only">קבוצה של ' + count +
+                      ' סניפים, ממוצע הקבוצה: ' + getPriceLabel(avg) + ', ' + spokenDiff(avg) + '. לחצו להתקרבות</span></div>',
                 className: 'marker-cluster ' + getClusterClass(avg),
                 iconSize: new L.Point(40, 40)
             });
@@ -224,6 +248,7 @@ document.addEventListener('DOMContentLoaded', function () {
     let activeSubchains = new Set();
     let chainMap = {};
     let priceDiffMax = 20;
+    let storesTable = null;          // the "all stores" table dialog, set up near the end
 
     // ── Load both views ───────────────────────────────────────────────────────
     function loadGeojson(file) {
@@ -282,7 +307,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (iconMode === 'logo') {
             return L.divIcon({
                 className: 'logo-marker',
-                html: `<div class="logo-marker-inner"><img src="${CFG.imgDir}${getChainLogo(s.props.chainname)}" alt=""></div>`,
+                html: `<div class="logo-marker-inner"><img src="${CFG.imgDir}${getChainLogo(s.props.chainname)}" alt=""></div><span class="sr-only">${escapeHtml(markerLabel(s))}</span>`,
                 iconSize: [36, 36],
                 iconAnchor: [18, 18]
             });
@@ -290,7 +315,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const d = s.diff[view];
         return L.divIcon({
             className: 'custom-marker',
-            html: `<div style="background-color:${getPriceColor(d)};width:20px;height:20px;border-radius:50%;border:2px solid #fff;"></div>`,
+            html: `<div style="background-color:${getPriceColor(d)};width:20px;height:20px;border-radius:50%;border:2px solid #fff;"></div><span class="sr-only">${escapeHtml(markerLabel(s))}</span>`,
             iconSize: [20, 20],
             iconAnchor: [10, 10]
         });
@@ -300,7 +325,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const d = s.diff[key];
         const value = (d === null || d === undefined)
             ? '<span class="popup-na">אין נתון</span>'
-            : `<span class="price-indicator ${getPriceClass(d)}"><span class="number-wrapper">${formatDiff(d)}</span></span>`;
+            : `<span class="price-indicator ${getPriceClass(d)}"><span class="number-wrapper">${formatDiff(d)}</span></span> <span class="popup-price-label">${getPriceLabel(d)}</span>`;
         return `<tr class="${key === view ? 'active' : ''}">
                     <td>${VIEWS[key].label}</td><td>${value}</td>
                 </tr>`;
@@ -354,6 +379,13 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         if (toRemove.length) markers.removeLayers(toRemove);
         if (toAdd.length) markers.addLayers(toAdd);
+        // screen readers hear how many stores the filters leave (role="status")
+        const status = document.getElementById('map-status');
+        if (status && stores.length) {
+            const n = stores.filter(s => s.shown).length;
+            status.textContent = `מוצגים במפה ${n.toLocaleString('he-IL')} סניפים מתוך ${stores.length.toLocaleString('he-IL')}`;
+        }
+        if (storesTable && storesTable.isOpen()) storesTable.render();
     }
 
     // Recolour every marker for the current view/icon mode and refresh clusters.
@@ -487,19 +519,34 @@ document.addEventListener('DOMContentLoaded', function () {
     const resetFiltersBtn = document.getElementById('reset-filters');
     let sliderTimeout;
 
+    // What the slider value means, in words (aria-valuetext)
+    function sliderText(v) {
+        if (v >= 20) return 'כל הסניפים, כולל היקרים';
+        if (v > 0) return `סניפים שיקרים מהממוצע לכל היותר ב-${v}%`;
+        if (v === 0) return 'רק סניפים בממוצע או זולים ממנו';
+        return `רק סניפים שזולים מהממוצע לפחות ב-${-v}%`;
+    }
+    function updateSliderText() {
+        priceDiffFilter.setAttribute('aria-valuetext', sliderText(parseInt(priceDiffFilter.value, 10)));
+    }
+    updateSliderText();
+
     priceDiffFilter.addEventListener('input', function () {
         priceDiffMax = parseInt(this.value, 10);
+        updateSliderText();
         clearTimeout(sliderTimeout);
         sliderTimeout = setTimeout(applyFilters, 300);
     });
     priceDiffFilter.addEventListener('change', function () {
         priceDiffMax = parseInt(this.value, 10);
+        updateSliderText();
         applyFilters();
     });
 
     resetFiltersBtn.addEventListener('click', function () {
         priceDiffMax = 20;
         priceDiffFilter.value = 20;
+        updateSliderText();
         document.querySelectorAll('#chain-filters input[type=checkbox]').forEach(cb => {
             cb.checked = true;
             activeChains.add(cb.value);
@@ -527,9 +574,12 @@ document.addEventListener('DOMContentLoaded', function () {
     const legendContent = document.getElementById('legend-content');
     if (toggleLegendBtn && legendContent) {
         const icon = toggleLegendBtn.querySelector('i');
+        toggleLegendBtn.setAttribute('aria-controls', 'legend-content');
+        toggleLegendBtn.setAttribute('aria-expanded', 'true');
         toggleLegendBtn.addEventListener('click', function () {
             const hidden = legendContent.style.display === 'none';
             legendContent.style.display = hidden ? 'block' : 'none';
+            toggleLegendBtn.setAttribute('aria-expanded', hidden ? 'true' : 'false');
             icon.classList.replace(hidden ? 'fa-chevron-up' : 'fa-chevron-down',
                                    hidden ? 'fa-chevron-down' : 'fa-chevron-up');
             localStorage.setItem('legendVisible', hidden ? 'true' : 'false');
@@ -540,6 +590,7 @@ document.addEventListener('DOMContentLoaded', function () {
             (legendPref === null && window.matchMedia('(max-width: 768px)').matches)) {
             legendContent.style.display = 'none';
             icon.classList.replace('fa-chevron-down', 'fa-chevron-up');
+            toggleLegendBtn.setAttribute('aria-expanded', 'false');
         }
     }
 
@@ -564,28 +615,28 @@ document.addEventListener('DOMContentLoaded', function () {
     const hideInfo = () => {
         infoPopup.style.display = 'none';
         if (overlay) overlay.style.display = 'none';
+        A11y.close(infoPopup);
     };
     if (infoButton && infoPopup) {
+        A11y.buttonize(closeInfo, 'סגירת חלון המידע');
         infoButton.addEventListener('click', function (e) {
             e.stopPropagation();
             infoPopup.style.display = 'block';
             if (overlay) overlay.style.display = 'block';
+            A11y.open(infoPopup, { onEscape: hideInfo });
         });
         closeInfo.addEventListener('click', hideInfo);
         if (overlay) overlay.addEventListener('click', hideInfo);
         infoPopup.addEventListener('click', e => e.stopPropagation());
-        document.addEventListener('keydown', e => {
-            if (e.key === 'Escape' && infoPopup.style.display === 'block') hideInfo();
-        });
     }
 
     // ── Store price table modal ───────────────────────────────────────────────
     const modal = document.getElementById('price-modal');
-    const closeBtn = document.querySelector('.close-modal');
-    if (closeBtn && modal) {
-        closeBtn.addEventListener('click', () => { modal.style.display = 'none'; });
-        window.addEventListener('click', e => { if (e.target === modal) modal.style.display = 'none'; });
-    }
+    const closeBtn = modal.querySelector('.close-modal');
+    const hidePriceModal = () => { modal.style.display = 'none'; A11y.close(modal); };
+    A11y.buttonize(closeBtn, 'סגירת טבלת המחירים');
+    closeBtn.addEventListener('click', hidePriceModal);
+    window.addEventListener('click', e => { if (e.target === modal) hidePriceModal(); });
 
     // Popup button -> price table (popups are rendered dynamically).
     document.addEventListener('click', function (e) {
@@ -682,8 +733,9 @@ document.addEventListener('DOMContentLoaded', function () {
             const sortBy = this.getAttribute('data-sort');
             if (sortBy === table.sortBy) table.sortDir = table.sortDir === 'asc' ? 'desc' : 'asc';
             else { table.sortBy = sortBy; table.sortDir = 'asc'; }
-            sortButtons.forEach(btn => btn.classList.remove('active'));
+            sortButtons.forEach(btn => { btn.classList.remove('active'); btn.setAttribute('aria-pressed', 'false'); });
             this.classList.add('active');
+            this.setAttribute('aria-pressed', 'true');
             if (table.data) renderPriceTable();
         });
     });
@@ -702,6 +754,7 @@ document.addEventListener('DOMContentLoaded', function () {
             : 'מחיר הייחוס (מחיר המוצר בסניף הממוצע) וההפרש מחושבים לפי מחירי מדף רגילים, כמו בתצוגה שנבחרה במפה.';
         tableContainer.innerHTML = '<p class="text-center">טוען נתונים...</p>';
         modal.style.display = 'block';
+        A11y.open(modal, { onEscape: hidePriceModal });
 
         fetch(`${CFG.dataDir}store_files/${encodeURIComponent(storeCode)}.json`, { cache: 'no-cache' })
             .then(r => {
@@ -791,4 +844,98 @@ document.addEventListener('DOMContentLoaded', function () {
                 <tbody>${rows}</tbody>
             </table>`;
     }
+
+    // ── All stores as a table (text alternative to the colour map) ────────────
+    // Name, chain, city, both scores with the legend's words, sortable and
+    // searchable, and a link to each store's price table.
+    storesTable = (function () {
+        const dlg = document.getElementById('stores-modal');
+        if (!dlg) return null;
+        const container = document.getElementById('stores-table-container');
+        const search = document.getElementById('stores-search');
+        const shownOnly = document.getElementById('stores-shown-only');
+        const count = document.getElementById('stores-count');
+        const closeX = dlg.querySelector('.close-modal');
+        const st = { sortBy: 'regular', dir: 1, term: '' };
+        const COLS = [
+            { key: 'name', label: 'סניף' },
+            { key: 'chain', label: 'רשת' },
+            { key: 'city', label: 'עיר' },
+            { key: 'regular', label: 'ציון — מחירים רגילים' },
+            { key: 'effective', label: 'ציון — מחיר אפקטיבי' }
+        ];
+        const val = (s, k) => k === 'name' ? (s.props.store_name || '') : k === 'chain' ? (s.props.chainname || '')
+                            : k === 'city' ? (s.props.city || '') : s.diff[k];
+
+        function scoreCell(d) {
+            if (d === null || d === undefined) return '<td>אין נתון</td>';
+            return `<td><span class="number-wrapper">${formatDiff(d)}</span> · ${getPriceLabel(d)}</td>`;
+        }
+
+        function render() {
+            const term = st.term.trim().toLowerCase();
+            let list = stores.filter(s => !shownOnly.checked || s.shown);
+            if (term) list = list.filter(s => [s.props.store_name, s.props.chainname, s.props.subchainname, s.props.city]
+                .some(x => x && String(x).toLowerCase().includes(term)));
+            list.sort((a, b) => {
+                const x = val(a, st.sortBy), y = val(b, st.sortBy);
+                if (typeof x === 'string') return st.dir * x.localeCompare(y, 'he');
+                if (x === null || x === undefined) return 1;      // no data last
+                if (y === null || y === undefined) return -1;
+                return st.dir * (x - y);
+            });
+            const head = COLS.map(c => {
+                const on = c.key === st.sortBy;
+                const sort = on ? (st.dir === 1 ? 'ascending' : 'descending') : 'none';
+                return `<th scope="col" aria-sort="${sort}"><button type="button" class="th-sort" data-key="${c.key}">${c.label}${on ? (st.dir === 1 ? ' ▲' : ' ▼') : ''}</button></th>`;
+            }).join('') + '<th scope="col">מחירים</th>';
+            const body = list.map(s => {
+                const p = s.props;
+                return `<tr>
+                    <th scope="row">${escapeHtml(p.store_name || 'חנות')}</th>
+                    <td>${escapeHtml(p.chainname || '')}${p.subchainname && p.subchainname !== p.chainname ? ' - ' + escapeHtml(p.subchainname) : ''}</td>
+                    <td>${escapeHtml(p.city || '')}</td>
+                    ${scoreCell(s.diff.regular)}
+                    ${scoreCell(s.diff.effective)}
+                    <td>${s.diff.regular !== null ? `<button type="button" class="btn stores-price-btn" data-store-code="${escapeHtml(s.code)}">טבלת מחירים<span class="sr-only"> של ${escapeHtml(p.store_name || '')}</span></button>` : ''}</td>
+                </tr>`;
+            }).join('');
+            count.textContent = `${list.length.toLocaleString('he-IL')} סניפים בטבלה`;
+            container.innerHTML = `<table class="price-table stores-table">
+                <caption class="sr-only">כל הסניפים: שם, רשת, עיר וציון המחיר. לחצו על כותרת עמודה כדי למיין.</caption>
+                <thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+        }
+
+        container.addEventListener('click', e => {
+            const th = e.target.closest('.th-sort');
+            if (th) {
+                const k = th.dataset.key;
+                if (k === st.sortBy) st.dir = -st.dir; else { st.sortBy = k; st.dir = 1; }
+                render();
+                const again = container.querySelector(`.th-sort[data-key="${k}"]`);
+                if (again) again.focus();
+                return;
+            }
+            const pb = e.target.closest('.stores-price-btn');
+            if (pb) window.showStorePrices(pb.dataset.storeCode);
+        });
+        search.addEventListener('input', () => { st.term = search.value; render(); });
+        shownOnly.addEventListener('change', render);
+
+        const hide = () => { dlg.style.display = 'none'; A11y.close(dlg); };
+        A11y.buttonize(closeX, 'סגירת טבלת הסניפים');
+        closeX.addEventListener('click', hide);
+        dlg.addEventListener('click', e => { if (e.target === dlg) hide(); });
+
+        function show() {
+            render();
+            dlg.style.display = 'block';
+            A11y.open(dlg, { onEscape: hide, focus: search });
+        }
+        document.querySelectorAll('.open-stores-table').forEach(b => b.addEventListener('click', e => {
+            e.preventDefault();
+            show();
+        }));
+        return { render, show, isOpen: () => dlg.style.display === 'block' };
+    })();
 });

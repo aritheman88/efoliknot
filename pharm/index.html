@@ -3,8 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Security (2026-12-22): no inline scripts and no outside scripts; only map tiles come from outside.
+         If the password script or Google Analytics is restored, move it to a .js file (or allow it here). -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>מפת מחירי הפארמים בישראל</title>
-    <!-- Google tag (gtag.js) -->
+    <!-- Google Analytics OFF 2026-12-22 (privacy review): commented out, not deleted. To restore, uncomment
+         the two script tags below and update the privacy page (privacy/index.html), which says there is no analytics.
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-BZWBPSP7EV"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
@@ -12,16 +17,17 @@
       gtag('js', new Date());
       gtag('config', 'G-BZWBPSP7EV');
     </script>
+    -->
 
-    <!-- Leaflet CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Leaflet CSS (served from vendor/, not a CDN) -->
+    <link rel="stylesheet" href="../vendor/leaflet-1.9.4/leaflet.css" />
     <!-- Font Awesome for icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="../vendor/fontawesome-6.4.0/css/all.min.css" />
     <!-- MarkerCluster CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
+    <link rel="stylesheet" href="../vendor/leaflet.markercluster-1.4.1/MarkerCluster.css" />
+    <link rel="stylesheet" href="../vendor/leaflet.markercluster-1.4.1/MarkerCluster.Default.css" />
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="../css/styles.css?v=2026-12-13a-pharm" />
+    <link rel="stylesheet" href="../css/styles.css?v=2026-12-22b-pharm" />
 </head>
 <body>
 
@@ -40,10 +46,10 @@
 
     <div id="main-content"><!-- was style="display:none" while the password was on -->
 
-    <div id="disclaimer-modal" class="disclaimer-modal">
+    <div id="disclaimer-modal" class="disclaimer-modal" role="dialog" aria-modal="true" aria-labelledby="disclaimer-title" aria-describedby="disclaimer-text">
         <div class="disclaimer-content">
-            <h2>הבהרה והגבלת אחריות</h2>
-            <div class="disclaimer-text">
+            <h2 id="disclaimer-title">הבהרה והגבלת אחריות</h2>
+            <div class="disclaimer-text" id="disclaimer-text">
                 <p>המחירים המוצגים באתר מבוססים על קובצי המחירים שרשתות השיווק מפרסמות מכוח הוראות הדין. הנתונים נאספים אחת לחודש, ולכן ייתכן שהמחירים השתנו מאז מועד האיסוף. כמו כן, ייתכנו טעויות בנתונים או בעיבודם.</p>
                 <p>השוואת המחירים נועדה לשמש כלי עזר לצרכנים, ומומלץ לבדוק את המחירים בחנות טרם ביצוע הרכישה.</p>
                 <p><b>בכפוף להוראות הדין, לובי 99 בע"מ (חל"צ) לא תישא באחריות לנזק שייגרם כתוצאה מטעויות בנתונים או משינוי במחירים לאחר מועד איסופם.</b></p>
@@ -54,11 +60,13 @@
         </div>
     </div>
 
+    <a href="#" class="skip-link open-stores-table">דילוג לטבלת כל הסניפים (חלופה טקסטואלית למפה)</a>
+
     <div class="container map-page">
         <header>
             <div class="logo-container">
                 <a href="https://lobby99.org.il/" target="_blank" title="בקרו באתר לובי 99">
-                    <img src="../img/Lobby 99 logo.png" alt="Logo" class="logo">
+                    <img src="../img/Lobby 99 logo.png" alt="לובי 99 (לאתר הארגון)" class="logo">
                 </a>
             </div>
             <div class="title-container">
@@ -70,9 +78,9 @@
                 <a href="../fruit/" class="version-link" title="פירות טריים — הזול ביותר בכל רשת">🍓 <span class="link-text">פירות טריים — הזול ביותר בכל רשת</span></a>
             </div>
             <div id="info-button" class="leaflet-control">
-                <button class="info-icon" aria-label="מידע נוסף">i</button>
+                <button class="info-icon" aria-label="מידע נוסף על המפה" aria-haspopup="dialog">i</button>
             </div>
-            <div id="info-popup" class="info-popup">
+            <div id="info-popup" class="info-popup" role="dialog" aria-modal="true" aria-label="מידע על המפה ושיטת החישוב">
                 <div class="info-popup-content">
                     <span class="close-info">&times;</span>
                     <p><b>מה רואים במפה?</b> כל נקודה היא סניף פארם: סופר-פארם, גוד פארם, Be של שופרסל או פארם פלוס של סופר ספיר. הצבע אומר כמה הוא זול או יקר לעומת סניף פארם ממוצע (לא לעומת סופרמרקטים). ציון של ‎-5% פירושו שאותה קנייה תעלה בסניף הזה בערך 5% פחות מאשר בסניף פארם ממוצע.</p>
@@ -95,7 +103,8 @@
                     <p>המידע המוצג באתר נועד לשמש כלי עזר לציבור לצורך השוואת מחירים וקבלת החלטות צרכניות מושכלות. המחירים מבוססים על קובצי המחירים שרשתות השיווק מפרסמות מכוח הוראות הדין, והנתונים נאספים אחת לחודש, ולכן ייתכן שהמחירים השתנו מאז מועד האיסוף.</p>
                     <p>המידע עשוי להיות חלקי, בלתי מעודכן או לכלול אי־דיוקים, בין היתר בשל טעויות בקבצים שהרשתות מפרסמות או בעיבודם, וייתכנו פערים בינו לבין המחירים בפועל בחנות. המחיר האפקטיבי מניח שהקונה נהנה מכל מבצע, גם ממבצעי מועדון, ולכן עשוי להיות נמוך מהמחיר שישלם בפועל. אין להסתמך על המידע באופן בלעדי, ומומלץ לאמת את המחיר בחנות טרם ביצוע רכישה.</p>
                     <p>בכפוף להוראות הדין, לובי 99 בע"מ (חל"צ) לא תישא באחריות לנזק או להפסד שייגרמו כתוצאה משימוש במידע המוצג באתר או מהסתמכות עליו, לרבות כתוצאה מטעויות בנתונים או משינוי במחירים לאחר מועד איסופם.</p>
-                    <p>מצאתם טעות / יש הצעה לשיפור? <a href="https://docs.google.com/forms/d/e/1FAIpQLScFTAI98_d1DsTIEHTmFeHnFAOZx35LtrSo72w4Urw0UxWFiw/viewform?usp=sharing" target="_blank">כתבו לנו</a>. טל"ח</p>
+                    <p>מצאתם טעות / יש הצעה לשיפור? <a href="https://docs.google.com/forms/d/e/1FAIpQLScFTAI98_d1DsTIEHTmFeHnFAOZx35LtrSo72w4Urw0UxWFiw/viewform?usp=sharing" target="_blank">כתבו לנו</a> (נפתח בחלון חדש). טל"ח</p>
+                    <p class="form-privacy-note">מילוי השם והדוא"ל בטופס הוא רשות. הפרטים ישמשו את לובי 99 רק לטיפול בפנייה ולשיפור האתר, ונשמרים בשירות Google Forms. אנא אל תכתבו בטופס מידע רגיש שאינו נחוץ. פרטים נוספים ב<a href="../privacy/#feedback">מדיניות הפרטיות</a>.</p>
                 </div>
             </div>
         </header>
@@ -109,7 +118,7 @@
                         <div class="filter-group price-range-mobile">
                             <div class="price-control-row">
                                 <div class="range-slider">
-                                    <input type="range" id="price-diff-filter" min="-20" max="20" step="1" value="20">
+                                    <input type="range" id="price-diff-filter" min="-20" max="20" step="1" value="20" aria-label="הצגת סניפים לפי רמת המחיר">
                                     <div class="slider-labels">
                                         <span class="slider-label-left">רק הזולים</span>
                                         <span class="slider-label-right">כולל יקרים</span>
@@ -128,6 +137,7 @@
                     <!-- On phones this block opens as a panel over the map (#mobile-filters-toggle) -->
                     <div id="more-filters" class="more-filters">
                         <button id="toggle-icons-btn">הצג לוגו רשת</button>
+                        <button type="button" id="open-stores-table-btn" class="open-stores-table">טבלת כל הסניפים</button>
 
                         <div class="filter-section-title">סינון לפי רשת</div>
                         <div id="chain-filters"></div>
@@ -138,11 +148,12 @@
                 </div>
             </div>
 
-            <div id="map"></div>
+            <div id="map" role="region" aria-label="מפת הסניפים. רשימה מלאה בטבלת כל הסניפים"></div>
+            <div id="map-status" class="sr-only" role="status" aria-live="polite"></div>
         </div>
 
         <footer>
-            <p>כלי עזר בלבד: ייתכנו טעויות בנתונים ושינויי מחיר מאז מועד האיסוף, ומומלץ לבדוק את המחיר בחנות. © לובי 99 בע"מ (חל"צ). טל"ח</p>
+            <p><a href="../accessibility/" class="footer-link">הצהרת נגישות</a> · <a href="../privacy/" class="footer-link">פרטיות</a> · כלי עזר בלבד: ייתכנו טעויות בנתונים ושינויי מחיר מאז מועד האיסוף, ומומלץ לבדוק את המחיר בחנות. © לובי 99 בע"מ (חל"צ). טל"ח</p>
         </footer>
     </div>
 
@@ -152,7 +163,29 @@
         <button type="button" class="view-switch-btn" data-view="effective">מחיר אפקטיבי (כולל מבצעים)</button>
     </div>
 
-    <div id="price-modal" class="price-modal">
+    <!-- All stores as a table: the text alternative to the colour map (accessibility, 2026-12-22) -->
+    <div id="stores-modal" class="price-modal stores-modal" role="dialog" aria-modal="true" aria-labelledby="stores-modal-title">
+        <div class="price-modal-content">
+            <div class="price-modal-header">
+                <div>
+                    <h3 id="stores-modal-title">טבלת כל הסניפים</h3>
+                    <div class="store-info">כל מה שמוצג במפה, בטבלה: ציון וסיווג לכל סניף</div>
+                </div>
+                <span class="close-modal">&times;</span>
+            </div>
+            <div class="table-controls">
+                <div class="search-control">
+                    <input type="search" id="stores-search" class="search-input" placeholder="חיפוש לפי סניף, רשת או עיר..." aria-label="חיפוש סניף לפי שם, רשת או עיר">
+                </div>
+                <label class="promo-only-filter"><input type="checkbox" id="stores-shown-only"> רק הסניפים שמוצגים כעת במפה</label>
+            </div>
+            <p class="price-table-note">הציון: בכמה אחוזים הסניף זול או יקר מהסניף הממוצע (מספר שלילי = זול מהממוצע), והסיווג המילולי לפי המקרא. לחצו על כותרת עמודה כדי למיין.</p>
+            <p id="stores-count" class="price-table-count" role="status"></p>
+            <div id="stores-table-container" class="price-table-container"></div>
+        </div>
+    </div>
+
+    <div id="price-modal" class="price-modal" role="dialog" aria-modal="true" aria-labelledby="price-modal-title">
         <div class="price-modal-content">
             <div class="price-modal-header">
                 <div>
@@ -163,12 +196,12 @@
             </div>
             <div class="table-controls">
                 <div class="search-control">
-                    <input type="text" id="price-search" class="search-input" placeholder="חיפוש מוצר...">
+                    <input type="text" id="price-search" class="search-input" placeholder="חיפוש מוצר..." aria-label="חיפוש מוצר">
                 </div>
                 <div class="sort-controls">
-                    <button class="sort-btn active" data-sort="name">מיון לפי שם</button>
-                    <button class="sort-btn" data-sort="price">מיון לפי מחיר</button>
-                    <button class="sort-btn" data-sort="diff">מיון לפי הפרש</button>
+                    <button class="sort-btn active" data-sort="name" aria-pressed="true">מיון לפי שם</button>
+                    <button class="sort-btn" data-sort="price" aria-pressed="false">מיון לפי מחיר</button>
+                    <button class="sort-btn" data-sort="diff" aria-pressed="false">מיון לפי הפרש</button>
                 </div>
                 <label class="promo-only-filter"><input type="checkbox" id="promo-only-filter"> רק מוצרים במבצע</label>
             </div>
@@ -180,7 +213,7 @@
     <div id="map-legend" class="map-legend leaflet-control">
         <div class="legend-header">
             <h4>מקרא צבעים למחיר</h4>
-            <button id="toggle-legend" class="legend-toggle" aria-label="הסתר/הצג מקרא">
+            <button id="toggle-legend" class="legend-toggle" aria-label="הסתרה או הצגה של המקרא">
                 <i class="fas fa-chevron-down"></i>
             </button>
         </div>
@@ -197,21 +230,14 @@
 
     </div> <!-- End of main-content -->
 
-    <script>
-      // pharm data lives in pharm/data/; images are shared with the main map
-      window.EFOLIKNOT_MAP = {
-        dataDir: 'data/', imgDir: '../img/',
-        logos: { 'סופר פארם': 'superpharm.jpeg', 'גוד פארם': 'good_pharm.png', 'Be (שופרסל)': 'Be.jpeg', 'פארם פלוס (סופר ספיר)': 'sapir.png' },
-        // drugstore prices are near-uniform within a chain, so narrower bands than the main map's ±3/±8
-        colorBreaks: [-5, -1, 0.5, 1.5]
-      };
-    </script>
+    <script src="js/config.js?v=2026-12-22b"></script>
     <!-- Leaflet JS -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="../vendor/leaflet-1.9.4/leaflet.js"></script>
     <!-- MarkerCluster JS -->
-    <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+    <script src="../vendor/leaflet.markercluster-1.4.1/leaflet.markercluster.js"></script>
     <!-- Custom JS -->
-    <script src="../js/map.js?v=2026-12-22a"></script>
+    <script src="../js/a11y.js?v=2026-12-22b"></script>
+    <script src="../js/map.js?v=2026-12-22b"></script>
 
     <!-- Password script (commented out, see the note on the overlay above)
     <script>
@@ -265,7 +291,7 @@
     </script>
     -->
     <!-- page shown without password: the map/chart setup that ran after login -->
-    <script>setTimeout(function () { if (window.map) { window.map.invalidateSize(); if (window.centerMapOnUserLocation) window.centerMapOnUserLocation(); } window.dispatchEvent(new Event('resize')); }, 100);</script>
+    <script src="../js/show-page.js?v=2026-12-22b"></script>
 
 </body>
 </html>

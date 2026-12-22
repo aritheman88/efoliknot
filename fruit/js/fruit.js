@@ -8,11 +8,13 @@ document.addEventListener('DOMContentLoaded', function () {
     } else {
         disclaimerModal.style.display = 'block';
         document.getElementById('map').style.pointerEvents = 'none';
+        A11y.open(disclaimerModal, { focus: acceptBtn });   // closes only by accepting
     }
     acceptBtn.addEventListener('click', function () {
         localStorage.setItem('disclaimerAccepted_2026-12', 'true');
         disclaimerModal.style.display = 'none';
         document.getElementById('map').style.pointerEvents = 'auto';
+        A11y.close(disclaimerModal);
     });
 
     // ── Map ───────────────────────────────────────────────────────────────────
@@ -181,7 +183,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 weight: s.p[fruit][3] ? 2 : 1,
                 fillColor: colorFor(eff), fillOpacity: 0.9
             }).bindPopup(() => popupHtml(s), { maxWidth: 280 })
-              .bindTooltip(`${s.chain} ${s.name}: ${fmt(eff)}`, { direction: 'top' })
+              .bindTooltip(`${esc(s.chain)} ${esc(s.name)}: ${fmt(eff)}`, { direction: 'top' })
               .addTo(layer);
         });
         if (fit && list.length) map.fitBounds(layer.getBounds(), { padding: [40, 40], maxZoom: 13 });
@@ -203,7 +205,7 @@ document.addEventListener('DOMContentLoaded', function () {
             return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'he')) * sortDir;
         });
         const cols = [['chain', 'רשת'], ['name', 'סניף'], ['city', 'עיר'], ['item', 'פריט'], ['reg', 'מחיר רגיל לק"ג'], ['eff', 'מחיר אפקטיבי לק"ג'], ['promo', 'מבצע']];
-        const head = cols.map(([k, l]) => `<th data-k="${k}" class="${k === sortKey ? (sortDir > 0 ? 'sort-asc' : 'sort-desc') : ''}">${l}</th>`).join('');
+        const head = cols.map(([k, l]) => `<th scope="col" data-k="${k}" aria-sort="${k === sortKey ? (sortDir > 0 ? 'ascending' : 'descending') : 'none'}" class="${k === sortKey ? (sortDir > 0 ? 'sort-asc' : 'sort-desc') : ''}"><button type="button" class="th-sort">${l}</button></th>`).join('');
         const body = rows.length ? rows.map(r => `<tr>
                 <td>${esc(r.chain)}</td><td>${esc(r.name)}</td><td>${esc(r.city)}</td><td>${esc(r.item)}</td>
                 <td class="num">${fmt(r.reg)}</td>
@@ -212,10 +214,13 @@ document.addEventListener('DOMContentLoaded', function () {
             : `<tr><td colspan="7" class="table-empty">לא נמצאו סניפים</td></tr>`;
         const c = document.getElementById('fruit-table-container');
         c.innerHTML = `<div class="table-count">${rows.length} סניפים · ${esc(fruitLabel(fruit))}</div>
-            <table class="fruit-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+            <table class="fruit-table"><caption class="sr-only">${esc(fruitLabel(fruit))}: מחיר לק"ג בכל סניף. לחצו על כותרת עמודה כדי למיין.</caption><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
         c.querySelectorAll('th').forEach(th => th.addEventListener('click', () => {
             if (sortKey === th.dataset.k) sortDir = -sortDir; else { sortKey = th.dataset.k; sortDir = 1; }
+            const k = th.dataset.k;
             renderTable();
+            const again = c.querySelector(`th[data-k="${k}"] button`);
+            if (again) again.focus();
         }));
     }
 
@@ -233,12 +238,14 @@ document.addEventListener('DOMContentLoaded', function () {
     tabMap.addEventListener('click', () => {
         viewMap.style.display = 'flex'; viewTable.style.display = 'none';
         tabMap.classList.add('active'); tabTable.classList.remove('active');
+        tabMap.setAttribute('aria-pressed', 'true'); tabTable.setAttribute('aria-pressed', 'false');
         legend.style.display = 'block';
         setTimeout(() => map.invalidateSize(), 50);
     });
     tabTable.addEventListener('click', () => {
         viewMap.style.display = 'none'; viewTable.style.display = 'flex';
         tabMap.classList.remove('active'); tabTable.classList.add('active');
+        tabMap.setAttribute('aria-pressed', 'false'); tabTable.setAttribute('aria-pressed', 'true');
         legend.style.display = 'none';
         renderTable();
     });
@@ -252,10 +259,13 @@ document.addEventListener('DOMContentLoaded', function () {
     // Legend toggle
     const toggleLegendBtn = document.getElementById('toggle-legend');
     const legendContent = document.getElementById('legend-content');
+    toggleLegendBtn.setAttribute('aria-controls', 'legend-content');
+    toggleLegendBtn.setAttribute('aria-expanded', 'true');
     toggleLegendBtn.addEventListener('click', function () {
         const icon = this.querySelector('i');
         const hide = legendContent.style.display !== 'none';
         legendContent.style.display = hide ? 'none' : 'block';
+        this.setAttribute('aria-expanded', hide ? 'false' : 'true');
         icon.classList.replace(hide ? 'fa-chevron-down' : 'fa-chevron-up', hide ? 'fa-chevron-up' : 'fa-chevron-down');
     });
     if (window.matchMedia('(max-width: 768px)').matches) toggleLegendBtn.click(); // collapsed on phones
@@ -280,11 +290,16 @@ document.addEventListener('DOMContentLoaded', function () {
     const infoButton = document.querySelector('.info-icon');
     const infoPopup = document.getElementById('info-popup');
     const popupOverlay = document.getElementById('popup-overlay');
-    const closePopup = () => { infoPopup.style.display = 'none'; popupOverlay.style.display = 'none'; };
-    infoButton.addEventListener('click', e => { e.stopPropagation(); infoPopup.style.display = 'block'; popupOverlay.style.display = 'block'; });
-    document.querySelector('.close-info').addEventListener('click', closePopup);
+    const closePopup = () => { infoPopup.style.display = 'none'; popupOverlay.style.display = 'none'; A11y.close(infoPopup); };
+    const closeInfo = document.querySelector('.close-info');
+    A11y.buttonize(closeInfo, 'סגירת חלון המידע');
+    infoButton.addEventListener('click', e => {
+        e.stopPropagation();
+        infoPopup.style.display = 'block'; popupOverlay.style.display = 'block';
+        A11y.open(infoPopup, { onEscape: closePopup });
+    });
+    closeInfo.addEventListener('click', closePopup);
     popupOverlay.addEventListener('click', closePopup);
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') closePopup(); });
 
     // ── Load ──────────────────────────────────────────────────────────────────
     fetch('data/fruit_prices.json', { cache: 'no-cache' })

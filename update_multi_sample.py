@@ -58,6 +58,7 @@ from map_filters import (EXCLUDED_CHAINS, EXCLUDED_SUBCHAINS, EXCLUDED_CITIES,
                          EXCLUDED_STORENAME_LIKE, EXCLUDED_ADDRESS_LIKE, is_online_store)
 from store_promos import best_promos, encode
 from csv_to_geojson import csv_to_geojson
+from csv_safety import csv_safe
 from price_index import item_weights, cpd_scores
 
 HERE = Path(__file__).parent
@@ -359,6 +360,7 @@ def build_main(cur, dates, label, a, out):
                            ('effective', 'store_effective_comparisons', 'stores_effective.geojson')]:
         df = markers[STORE_COLS + [col, 'popular_item_count']].rename(columns={col: 'average_price_diff'}) \
             .sort_values('store_code')
+        df = csv_safe(df)   # names starting with = + - @ can run as formulas in Excel
         df.to_csv(out / f'{stem}_{label}.csv', index=False, encoding='utf-8-sig')
         df.to_csv(out / f'{stem}.csv', index=False, encoding='utf-8-sig')
         csv_to_geojson(str(out / f'{stem}.csv'), str(out / geo))
@@ -409,7 +411,7 @@ def build_pharm(cur, dates, label, a, out):
     st = stores.merge(s, left_on='store_code', right_index=True)
     st['chainname'] = st.subchainname.map(PHARM_SUBCHAINS).fillna(st.chainname)
     out.mkdir(parents=True, exist_ok=True)
-    st.to_csv(out / f'store_comparisons_{label}.csv', index=False, encoding='utf-8-sig')
+    csv_safe(st).to_csv(out / f'store_comparisons_{label}.csv', index=False, encoding='utf-8-sig')
     onmap = st[st.latitude.notna() & st.longitude.notna()]
 
     def geojson(col):

@@ -40,6 +40,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 import numpy as np
+from csv_safety import csv_safe
 import pandas as pd
 import psycopg2
 
@@ -239,7 +240,7 @@ def write(best, date):
          'itemprice', 'eff', 'promo']]
     csv.columns = ['פרי', 'רשת', 'תת-רשת', 'סניף', 'עיר', 'כתובת', 'קוד פריט', 'שם פריט',
                    'מחיר רגיל לק"ג', 'מחיר אפקטיבי לק"ג', 'מבצע']
-    csv.sort_values(['פרי', 'מחיר אפקטיבי לק"ג']).to_csv(
+    csv_safe(csv.sort_values(['פרי', 'מחיר אפקטיבי לק"ג'])).to_csv(
         os.path.join(OUT_DIR, 'fruit_prices.csv'), index=False, encoding='utf-8-sig')
     print(f'Wrote {len(stores_out)} stores to {OUT_DIR}')
     for fruit in FRUITS:

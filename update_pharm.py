@@ -29,6 +29,7 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from csv_safety import csv_safe
 import pandas as pd
 import psycopg2
 
@@ -144,7 +145,7 @@ def main(date, min_stores):
     st = stores.merge(score, left_on='store_code', right_index=True)
     st['chainname'] = st.subchainname.map(PHARM_SUBCHAINS).fillna(st.chainname)
     OUT.mkdir(parents=True, exist_ok=True)
-    st.to_csv(OUT / f'store_comparisons_{date}.csv', index=False, encoding='utf-8-sig')
+    csv_safe(st).to_csv(OUT / f'store_comparisons_{date}.csv', index=False, encoding='utf-8-sig')
     onmap = st[st.latitude.notna() & st.longitude.notna()]
 
     def geojson(col):
