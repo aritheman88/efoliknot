@@ -9664,8 +9664,8 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          34.62468190467515,
-          31.315346322776204
+          34.6128892,
+          31.2939935
         ]
       },
       "properties": {
@@ -9674,7 +9674,7 @@
         "chainname": "מחסני השוק",
         "subchainname": "מחסני השוק",
         "storeid": 41.0,
-        "address": "שדרות יהדות דרום אפריקה 14",
+        "address": "אזור תעשייה שקד (ליד GT Center)",
         "city": "אופקים",
         "zipcode": 0.0,
         "average_price_diff": -9.6677943300855,
@@ -9796,8 +9796,8 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          34.8215989,
-          31.8981815
+          34.8203536,
+          31.9056439
         ]
       },
       "properties": {
@@ -9806,7 +9806,7 @@
         "chainname": "מחסני השוק",
         "subchainname": "מחסני השוק בסיטי",
         "storeid": 54.0,
-        "address": " ",
+        "address": "הכרמל 76",
         "city": "רחובות",
         "zipcode": null,
         "average_price_diff": -5.176400272508608,
@@ -10434,8 +10434,8 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          35.1660279,
-          31.756478
+          35.2097631,
+          31.776274
         ]
       },
       "properties": {
@@ -10444,7 +10444,7 @@
         "chainname": "מחסני השוק",
         "subchainname": "מחסני השוק בשבילך",
         "storeid": 222.0,
-        "address": " ",
+        "address": "דיסקין 7",
         "city": "ירושלים",
         "zipcode": null,
         "average_price_diff": -3.83712941511527,
