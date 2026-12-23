@@ -3702,8 +3702,8 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          34.9158064,
-          32.4339559
+          34.9104621,
+          32.4405728
         ]
       },
       "properties": {
@@ -3712,7 +3712,7 @@
         "chainname": "קרפור",
         "subchainname": "קרפור מרקט",
         "storeid": 441.0,
-        "address": "חדרה",
+        "address": "דוד אלעזר 27",
         "city": "חדרה",
         "zipcode": 3848221.0,
         "average_price_diff": 7.518818677520311,
@@ -14812,8 +14812,8 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          34.7722625952482,
-          31.604080015409
+          34.772638,
+          31.629263
         ]
       },
       "properties": {
@@ -14822,7 +14822,7 @@
         "chainname": "רמי לוי",
         "subchainname": "רמי לוי",
         "storeid": 61.0,
-        "address": "כרמי גת",
+        "address": "שדרות לכיש 153",
         "city": "קרית גת",
         "zipcode": null,
         "average_price_diff": -13.339335688057808,
@@ -14834,8 +14834,8 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          35.0478477,
-          32.7705497
+          35.0311156,
+          32.785978
         ]
       },
       "properties": {
@@ -14844,7 +14844,7 @@
         "chainname": "רמי לוי",
         "subchainname": "רמי לוי",
         "storeid": 62.0,
-        "address": "בר יהודה ישראל 111",
+        "address": "בר יהודה 111",
         "city": "חיפה",
         "zipcode": 0.0,
         "average_price_diff": -12.882998986472959,
@@ -22886,8 +22886,8 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          35.2433929,
-          32.6782684
+          35.2396366,
+          32.6667669
         ]
       },
       "properties": {
@@ -22896,7 +22896,7 @@
         "chainname": "שופרסל",
         "subchainname": "שופרסל דיל",
         "storeid": 361.0,
-        "address": "אזור התעשייה ב",
+        "address": "הארזה 2",
         "city": "מגדל העמק",
         "zipcode": 2353021.0,
         "average_price_diff": -2.46707739849501,
@@ -28826,8 +28826,8 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          34.7707807,
-          32.0657053
+          34.7703586,
+          32.0588647
         ]
       },
       "properties": {
@@ -28836,7 +28836,7 @@
         "chainname": "סופר יודה",
         "subchainname": "סופר יודה",
         "storeid": 204.0,
-        "address": "unknown",
+        "address": "מל\"ן 19",
         "city": "תל אביב יפו",
         "zipcode": null,
         "average_price_diff": 16.230218750998795,
