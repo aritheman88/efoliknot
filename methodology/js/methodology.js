@@ -308,7 +308,7 @@
     }
 
     // ---------- stage 7: histogram ----------
-    let histView = 'regular';
+    let histView = 'effective';   // the map shows the effective price
     function histChart() {
         const counts = J.hist[histView], [lo] = J.hist_edges;
         const { svg, W, H } = svgFor('c-hist', 260);
@@ -346,7 +346,7 @@
 
     function bandLegend() {
         document.getElementById('l-bands').innerHTML = BANDS.map((b, i) =>
-            `<span><span class="sw${b.color === '#FFFF00' ? ' yellow' : ''}" style="background:${b.color}"></span>${b.label} <span class="muted">(${nf(J.bands.regular[i])} סניפים)</span></span>`).join('');
+            `<span><span class="sw${b.color === '#FFFF00' ? ' yellow' : ''}" style="background:${b.color}"></span>${b.label} <span class="muted">(${nf(J.bands[histView][i])} סניפים)</span></span>`).join('');
     }
 
     // ---------- stage 8: chain dot plot ----------
@@ -413,6 +413,7 @@
             document.querySelectorAll('#hist-switch button').forEach(x => x.classList.toggle('on', x === b));
             histView = b.dataset.v;
             histChart();
+            bandLegend();
         }));
         drawCharts();
         let t;

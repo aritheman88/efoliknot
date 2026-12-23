@@ -1,9 +1,7 @@
-// efoliknot.net main map: one map, two price views.
-//   regular   - data/stores.geojson            (shelf prices)
-//   effective - data/stores_effective.geojson  (lower of shelf / promo price)
-// Switching views only recolours the existing markers and refreshes their
-// popups; it never refits or recentres the map, so users can flip back and
-// forth on the same area.
+// efoliknot.net main map (and /pharm). One price view since 2026-12-23:
+// data/stores_effective.geojson, the lower of shelf and promo price ("מחירים").
+// data/stores.geojson (shelf prices only) is still built but not shown; the
+// methodology page compares the two.
 document.addEventListener('DOMContentLoaded', function () {
 
     // ── Disclaimer ────────────────────────────────────────────────────────────
@@ -33,25 +31,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ── Views ─────────────────────────────────────────────────────────────────
     const VIEWS = {
-        regular: {
-            file: CFG.dataDir + 'stores.geojson',
-            label: 'מחירים רגילים',
-            badge: 'מחירי מדף, ללא מבצעים'
-        },
-        effective: {
-            file: CFG.dataDir + 'stores_effective.geojson',
-            label: 'מחיר אפקטיבי',
-            badge: 'כולל מבצעים'
-        }
+        effective: { file: CFG.dataDir + 'stores_effective.geojson' }
     };
-
-    function initialView() {
-        const fromUrl = new URLSearchParams(window.location.search).get('view');
-        if (fromUrl && VIEWS[fromUrl]) return fromUrl;
-        return 'regular';
-    }
-
-    let view = initialView();
+    const view = 'effective';
     let iconMode = 'price';   // 'price' | 'logo'
 
     // ── Map ───────────────────────────────────────────────────────────────────
@@ -62,19 +44,6 @@ document.addEventListener('DOMContentLoaded', function () {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 19
     }).addTo(map);
-
-    // View switch lives on the map itself, so it is visible on mobile too.
-    const viewSwitchEl = document.getElementById('view-switch');
-    if (viewSwitchEl) {
-        const viewControl = L.control({ position: 'topright' });
-        viewControl.onAdd = function () {
-            L.DomEvent.disableClickPropagation(viewSwitchEl);
-            L.DomEvent.disableScrollPropagation(viewSwitchEl);
-            viewSwitchEl.hidden = false;
-            return viewSwitchEl;
-        };
-        viewControl.addTo(map);
-    }
 
     // The initial fit to all stores must not override a view the user (or
     // geolocation) has already chosen.
@@ -243,14 +212,14 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // ── State ─────────────────────────────────────────────────────────────────
-    const stores = [];               // {code, props, diff:{regular, effective}, marker, shown}
+    const stores = [];               // {code, props, diff:{effective}, marker, shown}
     let activeChains = new Set();
     let activeSubchains = new Set();
     let chainMap = {};
     let priceDiffMax = 20;
     let storesTable = null;          // the "all stores" table dialog, set up near the end
 
-    // ── Load both views ───────────────────────────────────────────────────────
+    // ── Load the stores ───────────────────────────────────────────────────────
     function loadGeojson(file) {
         return fetch(file, { cache: 'no-cache' }).then(r => {
             if (!r.ok) throw new Error(file + ': ' + r.status);
@@ -258,9 +227,9 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    Promise.allSettled([loadGeojson(VIEWS.regular.file), loadGeojson(VIEWS.effective.file)])
-        .then(([reg, eff]) => {
-            if (reg.status !== 'fulfilled' && eff.status !== 'fulfilled') throw reg.reason;
+    Promise.allSettled([loadGeojson(VIEWS.effective.file)])
+        .then(([eff]) => {
+            if (eff.status !== 'fulfilled') throw eff.reason;
             const byCode = new Map();
             const add = (result, key) => {
                 if (result.status !== 'fulfilled') {
@@ -278,20 +247,20 @@ document.addEventListener('DOMContentLoaded', function () {
                     let s = byCode.get(code);
                     if (!s) {
                         s = { code, props: p, coords: f.geometry.coordinates,
-                              diff: { regular: null, effective: null }, shown: false };
+                              diff: { effective: null }, shown: false };
                         byCode.set(code, s);
                     }
                     const d = parseFloat(p.average_price_diff);
                     s.diff[key] = isNaN(d) ? null : d;
                 });
             };
-            add(reg, 'regular');
             add(eff, 'effective');
             byCode.forEach(s => stores.push(s));
 
             stores.forEach(s => { s.marker = createMarker(s); });
             buildFilters();
-            applyView();
+            applyFilters();
+            restyle();
             if (!viewportSet) fitAll();
         })
         .catch(err => {
@@ -321,14 +290,11 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    function diffRow(s, key) {
-        const d = s.diff[key];
-        const value = (d === null || d === undefined)
+    function diffValue(s) {
+        const d = s.diff[view];
+        return (d === null || d === undefined)
             ? '<span class="popup-na">אין נתון</span>'
             : `<span class="price-indicator ${getPriceClass(d)}"><span class="number-wrapper">${formatDiff(d)}</span></span> <span class="popup-price-label">${getPriceLabel(d)}</span>`;
-        return `<tr class="${key === view ? 'active' : ''}">
-                    <td>${VIEWS[key].label}</td><td>${value}</td>
-                </tr>`;
     }
 
     function popupHtml(s) {
@@ -342,12 +308,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     ${escapeHtml(p.chainname || '')} ${p.subchainname ? '- ' + escapeHtml(p.subchainname) : ''}
                 </p>
                 <p>${escapeHtml(p.address || '')}, ${escapeHtml(p.city || '')}</p>
-                <p class="popup-diffs-title">הפרש מחירים ממוצע:</p>
-                <table class="popup-diffs">
-                    ${diffRow(s, 'regular')}
-                    ${diffRow(s, 'effective')}
-                </table>
-                ${s.diff.regular !== null ? `
+                <p class="popup-diffs-title">הפרש מחירים ממוצע: ${diffValue(s)}</p>
+                ${s.diff[view] !== null ? `
                 <button class="btn popup-price-btn" data-store-code="${escapeHtml(s.code)}">טבלת מחירים</button>` : ''}
             </div>`;
     }
@@ -392,45 +354,12 @@ document.addEventListener('DOMContentLoaded', function () {
     function restyle() {
         stores.forEach(s => s.marker.setIcon(makeIcon(s)));
         markers.refreshClusters();
-        // An open popup shows both numbers; re-render it to move the highlight.
+        // re-render an open popup
         stores.forEach(s => {
             if (s.marker.isPopupOpen()) s.marker.getPopup().setContent(popupHtml(s));
         });
     }
 
-    // ── View switch ───────────────────────────────────────────────────────────
-    const viewButtons = document.querySelectorAll('.view-switch-btn');
-    const viewBadge = document.getElementById('view-badge');
-
-    function applyView() {
-        viewButtons.forEach(b => {
-            const on = b.dataset.view === view;
-            b.classList.toggle('active', on);
-            b.setAttribute('aria-pressed', on ? 'true' : 'false');
-        });
-        if (viewBadge) {
-            viewBadge.textContent = `${VIEWS[view].label} — ${VIEWS[view].badge}`;
-            viewBadge.classList.toggle('effective', view === 'effective');
-        }
-        document.body.dataset.view = view;
-        applyFilters();
-        restyle();
-    }
-
-    function setView(next) {
-        if (!VIEWS[next] || next === view) return;
-        view = next;
-        try {
-            const url = new URL(window.location.href);
-            if (view === 'regular') url.searchParams.delete('view');
-            else url.searchParams.set('view', view);
-            history.replaceState(null, '', url);
-        } catch (e) { /* ignore */ }
-        if (typeof gtag === 'function') gtag('event', 'price_view', { view: view });
-        applyView();
-    }
-
-    viewButtons.forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
 
     // ── Chain / subchain filters ──────────────────────────────────────────────
     function buildFilters() {
@@ -703,7 +632,7 @@ document.addEventListener('DOMContentLoaded', function () {
                (tags.length ? `<span class="promo-tags">${escapeHtml(tags.join(' · '))}</span>` : '');
     }
 
-    // Average and difference follow the map's current view (regular / effective).
+    // Average and difference use the effective price, like the map.
     function rowStats(item) {
         const eff = view === 'effective';
         const p = eff ? item.effective : item.price;
@@ -749,9 +678,7 @@ document.addEventListener('DOMContentLoaded', function () {
         table.promoOnly = false;
         if (promoOnlyBox) promoOnlyBox.checked = false;
         const basis = document.getElementById('price-table-basis');
-        if (basis) basis.textContent = view === 'effective'
-            ? 'מחיר הייחוס (מחיר המוצר בסניף הממוצע) וההפרש מחושבים לפי מחירים אפקטיביים, כמו בתצוגה שנבחרה במפה.'
-            : 'מחיר הייחוס (מחיר המוצר בסניף הממוצע) וההפרש מחושבים לפי מחירי מדף רגילים, כמו בתצוגה שנבחרה במפה.';
+        if (basis) basis.textContent = 'מחיר הייחוס (מחיר המוצר בסניף הממוצע) וההפרש מחושבים לפי עמודת המחיר, כמו במפה.';
         tableContainer.innerHTML = '<p class="text-center">טוען נתונים...</p>';
         modal.style.display = 'block';
         A11y.open(modal, { onEscape: hidePriceModal });
@@ -824,7 +751,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         const onPromo = all.filter(item => item.promo).length;
         const n = v => v.toLocaleString('he-IL');
-        const avgLabel = view === 'effective' ? 'מחיר ייחוס אפקטיבי (₪)' : 'מחיר ייחוס רגיל (₪)';
         tableContainer.innerHTML = `
             <p class="price-table-count">${n(all.length)} מוצרים, ${n(onPromo)} מהם במבצע${prices.length !== all.length ? ` · מוצגים ${n(prices.length)}` : ''}</p>
             <table class="price-table">
@@ -834,10 +760,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         <th>יצרן</th>
                         <th>מותג</th>
                         <th>קטגוריה</th>
-                        <th><span class="th-long">מחיר רגיל (₪)</span><span class="th-short">רגיל</span></th>
+                        <th><span class="th-long">מחיר מדף (₪)</span><span class="th-short">מדף</span></th>
                         <th>מבצע</th>
-                        <th><span class="th-long">מחיר אפקטיבי (₪)</span><span class="th-short">אפקטיבי</span></th>
-                        <th>${avgLabel}</th>
+                        <th>מחיר (₪)</th>
+                        <th>מחיר ייחוס (₪)</th>
                         <th><span class="th-long">הפרש ממחיר הייחוס (%)</span><span class="th-short">הפרש %</span></th>
                     </tr>
                 </thead>
@@ -846,7 +772,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // ── All stores as a table (text alternative to the colour map) ────────────
-    // Name, chain, city, both scores with the legend's words, sortable and
+    // Name, chain, city, the score with the legend's words, sortable and
     // searchable, and a link to each store's price table.
     storesTable = (function () {
         const dlg = document.getElementById('stores-modal');
@@ -856,13 +782,12 @@ document.addEventListener('DOMContentLoaded', function () {
         const shownOnly = document.getElementById('stores-shown-only');
         const count = document.getElementById('stores-count');
         const closeX = dlg.querySelector('.close-modal');
-        const st = { sortBy: 'regular', dir: 1, term: '' };
+        const st = { sortBy: 'effective', dir: 1, term: '' };
         const COLS = [
             { key: 'name', label: 'סניף' },
             { key: 'chain', label: 'רשת' },
             { key: 'city', label: 'עיר' },
-            { key: 'regular', label: 'ציון — מחירים רגילים' },
-            { key: 'effective', label: 'ציון — מחיר אפקטיבי' }
+            { key: 'effective', label: 'ציון מחיר' }
         ];
         const val = (s, k) => k === 'name' ? (s.props.store_name || '') : k === 'chain' ? (s.props.chainname || '')
                             : k === 'city' ? (s.props.city || '') : s.diff[k];
@@ -895,9 +820,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     <th scope="row">${escapeHtml(p.store_name || 'חנות')}</th>
                     <td>${escapeHtml(p.chainname || '')}${p.subchainname && p.subchainname !== p.chainname ? ' - ' + escapeHtml(p.subchainname) : ''}</td>
                     <td>${escapeHtml(p.city || '')}</td>
-                    ${scoreCell(s.diff.regular)}
                     ${scoreCell(s.diff.effective)}
-                    <td>${s.diff.regular !== null ? `<button type="button" class="btn stores-price-btn" data-store-code="${escapeHtml(s.code)}">טבלת מחירים<span class="sr-only"> של ${escapeHtml(p.store_name || '')}</span></button>` : ''}</td>
+                    <td>${s.diff.effective !== null ? `<button type="button" class="btn stores-price-btn" data-store-code="${escapeHtml(s.code)}">טבלת מחירים<span class="sr-only"> של ${escapeHtml(p.store_name || '')}</span></button>` : ''}</td>
                 </tr>`;
             }).join('');
             count.textContent = `${list.length.toLocaleString('he-IL')} סניפים בטבלה`;
