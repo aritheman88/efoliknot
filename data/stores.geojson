@@ -15230,8 +15230,8 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          34.85361,
-          32.07756
+          34.8539703,
+          32.0768324
         ]
       },
       "properties": {
@@ -15240,7 +15240,7 @@
         "chainname": "רמי לוי",
         "subchainname": "רמי לוי בשכונה",
         "storeid": 712.0,
-        "address": "מנחם בגין 23",
+        "address": "שדרות מנחם בגין 38, קומה 1-",
         "city": "גבעת שמואל",
         "zipcode": 0.0,
         "average_price_diff": -1.9138407241695132,
@@ -25350,8 +25350,8 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          34.821606,
-          32.000366
+          34.8116328,
+          31.9841508
         ]
       },
       "properties": {
@@ -25360,7 +25360,7 @@
         "chainname": "טיב טעם",
         "subchainname": "טיב טעם",
         "storeid": 14.0,
-        "address": "המכבים 62 צומת בית דגן",
+        "address": "דרך המכבים 62, פינת פלוטיצקי 2",
         "city": "ראשון לציון",
         "zipcode": 7534503.0,
         "average_price_diff": 5.39069270734589,
