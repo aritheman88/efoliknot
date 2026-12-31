@@ -6,7 +6,7 @@
 # Keep the CSP below in step with the <meta http-equiv="Content-Security-Policy"> in the pages;
 # when a paid map-tile service replaces OpenStreetMap, add its tile host to img-src in both.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'self' https://lobby99.org.il https://*.lobby99.org.il; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org; font-src 'self'; connect-src 'self' https://efoliknot.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'self' https://lobby99.org.il https://*.lobby99.org.il; upgrade-insecure-requests
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
